@@ -79,8 +79,21 @@ L.turns.forEach((t,ti)=>{
   r.onclick=()=>seekTo(ti,0);d.appendChild(r);
   $('turns').appendChild(d);turnEls.push(d);
 });
-const audio=new Audio('https://nabilayshan.github.io/ayshans-method-for-learning-english/lesson1.mp3');
-audio.preload='auto';let playing=false,raf=null,lastMark='';
+// Prefer the audio file beside this page. If the page is hosted elsewhere
+// and that copy is absent, fall back to the public file in this repository.
+const audio=new Audio();
+const audioSources=[
+  new URL('./lesson1.mp3',document.baseURI).href,
+  'https://raw.githubusercontent.com/nabilayshan/ayshans-method-for-learning-english/main/lesson1.mp3'
+];
+let audioSourceIndex=0,playing=false,raf=null,lastMark='';
+audio.preload='metadata';
+function loadAudioSource(index){
+  audioSourceIndex=index;
+  audio.src=audioSources[index];
+  audio.load();
+}
+loadAudioSource(0);
 function wordTime(ti,wi){
   const words=L.turns[ti].text.split(/\s+/),total=words.reduce((a,w)=>a+w.length+1,0);
   return starts[ti]+L.turns[ti].duration*words.slice(0,wi).reduce((a,w)=>a+w.length+1,0)/total;
@@ -109,7 +122,21 @@ function startPlay(){
 }
 function seekTo(ti,wi){audio.currentTime=wordTime(ti,wi);lastMark='';markAt(audio.currentTime);startPlay();}
 audio.onended=()=>{playing=false;$('play').textContent='▶ تشغيل من البداية';};
-audio.onerror=()=>{$('status').textContent='تعذر تحميل ملف الصوت';};
+audio.onerror=()=>{
+  if(audioSourceIndex<audioSources.length-1){
+    $('status').textContent='تعذر تحميل الصوت من الاستضافة الحالية؛ تجري محاولة المصدر الاحتياطي…';
+    loadAudioSource(audioSourceIndex+1);
+    return;
+  }
+  const code=audio.error?audio.error.code:0;
+  const errors={
+    1:'أُلغي تحميل الصوت.',
+    2:'تعذر تحميل الصوت بسبب الشبكة أو عنوان الملف.',
+    3:'تعذر فك ملف الصوت؛ قد يكون الملف تالفاً.',
+    4:'صيغة ملف الصوت أو عنوانه غير مدعوم.'
+  };
+  $('status').textContent=errors[code]||'تعذر تحميل ملف الصوت.';
+};
 $('play').onclick=()=>{
   if(playing){audio.pause();playing=false;$('play').textContent='▶ متابعة';}
   else{if(audio.ended)audio.currentTime=0;startPlay();}
