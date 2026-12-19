@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ayshan's Method for Learning English — أداة القراءة المتزامنة</title>
+<style>
+:root{--bg:#0d1420;--card:#16202f;--text:#eaf2f8;--muted:#9db4c6;--accent:#ffd54d;--accent2:#ff5252;--read:#5f7d94}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.7}
+header{padding:20px 16px 8px;text-align:center}
+h1{font-size:20px;margin:0;color:#9fe3f7}
+header p{color:var(--muted);font-size:13px;margin:6px 0 0}
+#controls{position:sticky;top:0;background:#0d1420f2;backdrop-filter:blur(6px);padding:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;border-bottom:1px solid #ffffff22;z-index:5}
+button{font:700 14px system-ui,Tahoma;color:var(--text);background:#1d2c40;border:1px solid #86dcf444;border-radius:10px;padding:10px 14px;cursor:pointer}
+button:active{transform:scale(.97)}
+#play{background:#2b6f8a;font-size:16px;padding:10px 22px}
+label{font-size:13px;color:var(--muted)}
+select,input[type=range]{accent-color:var(--accent)}
+main{max-width:820px;margin:0 auto;padding:16px}
+.lesson-title{text-align:center;margin:8px 0 2px;font-size:18px}
+.lesson-sub{text-align:center;color:var(--muted);font-size:14px;margin:0 0 16px}
+.turn{background:var(--card);border:1px solid #ffffff14;border-radius:14px;padding:12px 16px;margin:10px 0}
+.turn.active{border-color:#ffd54d88}
+.speaker{font-size:12px;font-weight:800;color:#9fe3f7;margin-bottom:4px}
+.turn[data-speaker="Adams"] .speaker{color:#ffb74d}
+.words{direction:ltr;text-align:left;font-size:19px;line-height:1.9}
+.w{border-radius:5px;padding:0 2px;cursor:pointer;transition:background .12s,color .12s}
+.w.read{color:var(--read)}
+.w.now{background:var(--accent);color:#111;font-weight:700}
+body.red .w.now{background:var(--accent2);color:#fff}
+.replay{font-size:12px;padding:4px 10px;margin-top:6px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:18px}
+#status{font-size:13px;color:var(--muted);min-width:90px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+<h1>Ayshan's Method for Learning English</h1>
+<p>أداة القراءة المتزامنة — استمع وتابع كل كلمة تُظلَّل لحظة نطقها</p>
+</header>
+<div id="controls">
+<button id="prev" title="المقطع السابق">⏮</button>
+<button id="play">▶ تشغيل</button>
+<button id="stop" title="إيقاف">⏹</button>
+<button id="next" title="المقطع التالي">⏭</button>
+<span id="status"></span>
+<label>السرعة <input id="rate" type="range" min="0.7" max="1.1" step="0.05" value="1"></label>
+<label>التظليل
+<select id="color"><option value="yellow">أصفر</option><option value="red">أحمر</option></select>
+</label>
+</div>
+<main>
+<div class="lesson-title" id="ltitle"></div>
+<p class="lesson-sub" id="lsub"></p>
+<div id="turns"></div>
+</main>
+<footer>لإضافة درس جديد: أرسل النص إلى Muse في المحادثة، فيحوّله إلى صوت بأصواته ويضيفه هنا درسًا جديدًا.</footer>
+<script src="lesson.js"></script>
+<script>
+const L=window.LESSON, $=id=>document.getElementById(id);
+$('ltitle').textContent=L.title; $('lsub').textContent=L.subtitle;
+const names={Host:'Talk Show Host — المذيعة',Adams:'Dr. Adams — الدكتور آدامز'};
+const turnEls=[],wordEls=[];
+L.turns.forEach((t,ti)=>{
+  const d=document.createElement('div');d.className='turn';d.dataset.speaker=t.speaker;
+  const sp=document.createElement('div');sp.className='speaker';sp.textContent=names[t.speaker]||t.speaker;d.appendChild(sp);
+  const w=document.createElement('div');w.className='words';
+  const words=t.text.split(/\s+/);wordEls.push([]);
+  words.forEach((word,wi)=>{
+    const s=document.createElement('span');s.className='w';s.textContent=word;
+    s.onclick=()=>playFrom(ti,wi);
+    w.appendChild(s);w.appendChild(document.createTextNode(' '));
+    wordEls[ti].push(s);
+  });
+  d.appendChild(w);
+  const r=document.createElement('button');r.className='replay';r.textContent='↻ إعادة هذا المقطع';
+  r.onclick=()=>playFrom(ti,0);d.appendChild(r);
+  $('turns').appendChild(d);turnEls.push(d);
+});
+const audio=new Audio();let cur=-1,playing=false,raf=null;const cache={};
+async function loadAudio(ti){
+  if(cache[ti])return cache[ti];
+  const b64=await (await fetch(L.turns[ti].audio)).text();
+  const bin=atob(b64.trim()),bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return cache[ti]=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));
+}
+function mark(ti,wi){
+  wordEls.forEach((ws,i)=>ws.forEach((el,j)=>{
+    el.className='w'+(i<ti||(i===ti&&j<wi)?' read':i===ti&&j===wi?' now':'');
+  }));
+  turnEls.forEach((el,i)=>el.classList.toggle('active',i===ti));
+  $('status').textContent='المقطع '+(ti+1)+' / '+L.turns.length;
+  const el=wordEls[ti]&&wordEls[ti][wi];
+  if(el)el.scrollIntoView({block:'center',behavior:'smooth'});
+}
+function tick(){
+  if(cur<0)return;
+  const t=L.turns[cur],words=t.text.split(/\s+/);
+  const total=words.reduce((a,w)=>a+w.length+1,0);
+  let acc=0,wi=words.length-1;const frac=audio.currentTime/(audio.duration||t.duration);
+  for(let i=0;i<words.length;i++){acc+=(words[i].length+1)/total;if(frac<=acc){wi=i;break;}}
+  mark(cur,wi);
+  if(playing)raf=requestAnimationFrame(tick);
+}
+async function playTurn(ti,wi){
+  cur=ti;audio.src=await loadAudio(ti);audio.playbackRate=+$('rate').value;
+  const words=L.turns[ti].text.split(/\s+/),total=words.reduce((a,w)=>a+w.length+1,0);
+  const frac=words.slice(0,wi).reduce((a,w)=>a+w.length+1,0)/total;
+  audio.onloadedmetadata=()=>{audio.currentTime=frac*(audio.duration||L.turns[ti].duration);};
+  await audio.play();playing=true;$('play').textContent='⏸ إيقاف مؤقت';
+  cancelAnimationFrame(raf);tick();
+  if(ti+1<L.turns.length)loadAudio(ti+1);
+}
+function playFrom(ti,wi){playTurn(ti,wi);}
+audio.onended=()=>{if(cur+1<L.turns.length)playTurn(cur+1,0);
+  else{playing=false;$('play').textContent='▶ تشغيل من البداية';cur=-1;}};
+$('play').onclick=()=>{
+  if(playing){audio.pause();playing=false;$('play').textContent='▶ متابعة';}
+  else if(cur>=0&&audio.src){audio.play();playing=true;$('play').textContent='⏸ إيقاف مؤقت';tick();}
+  else playTurn(0,0);
+};
+$('stop').onclick=()=>{audio.pause();audio.currentTime=0;playing=false;cur=-1;
+  $('play').textContent='▶ تشغيل';mark(-1,0);$('status').textContent='';};
+$('next').onclick=()=>playTurn(Math.min(cur+1,L.turns.length-1),0);
+$('prev').onclick=()=>playTurn(Math.max(cur-1,0),0);
+$('rate').oninput=e=>{audio.playbackRate=+e.target.value;};
+$('color').onchange=e=>{document.body.classList.toggle('red',e.target.value==='red');};
+</script>
+</body>
+</html>
