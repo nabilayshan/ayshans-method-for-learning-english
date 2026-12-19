@@ -61,70 +61,67 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:18px}
 const L=window.LESSON, $=id=>document.getElementById(id);
 $('ltitle').textContent=L.title; $('lsub').textContent=L.subtitle;
 const names={Host:'Talk Show Host — المذيعة',Adams:'Dr. Adams — الدكتور آدامز'};
-const turnEls=[],wordEls=[];
+const turnEls=[],wordEls=[],starts=[];let acc=0;
 L.turns.forEach((t,ti)=>{
+  starts.push(acc);acc+=t.duration;
   const d=document.createElement('div');d.className='turn';d.dataset.speaker=t.speaker;
   const sp=document.createElement('div');sp.className='speaker';sp.textContent=names[t.speaker]||t.speaker;d.appendChild(sp);
   const w=document.createElement('div');w.className='words';
   const words=t.text.split(/\s+/);wordEls.push([]);
   words.forEach((word,wi)=>{
     const s=document.createElement('span');s.className='w';s.textContent=word;
-    s.onclick=()=>playFrom(ti,wi);
+    s.onclick=()=>seekTo(ti,wi);
     w.appendChild(s);w.appendChild(document.createTextNode(' '));
     wordEls[ti].push(s);
   });
   d.appendChild(w);
   const r=document.createElement('button');r.className='replay';r.textContent='↻ إعادة هذا المقطع';
-  r.onclick=()=>playFrom(ti,0);d.appendChild(r);
+  r.onclick=()=>seekTo(ti,0);d.appendChild(r);
   $('turns').appendChild(d);turnEls.push(d);
 });
-const audio=new Audio();let cur=-1,playing=false,raf=null;const cache={};
-async function loadAudio(ti){
-  if(cache[ti])return cache[ti];
-  const b64=await (await fetch(L.turns[ti].audio)).text();
-  const bin=atob(b64.trim()),bytes=new Uint8Array(bin.length);
-  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
-  return cache[ti]=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));
+const audio=new Audio('https://nabilayshan.github.io/ayshans-method-for-learning-english/lesson1.mp3');
+audio.preload='auto';let playing=false,raf=null,lastMark='';
+function wordTime(ti,wi){
+  const words=L.turns[ti].text.split(/\s+/),total=words.reduce((a,w)=>a+w.length+1,0);
+  return starts[ti]+L.turns[ti].duration*words.slice(0,wi).reduce((a,w)=>a+w.length+1,0)/total;
 }
-function mark(ti,wi){
+function markAt(time){
+  let ti=L.turns.length-1;
+  for(let i=0;i<L.turns.length;i++){if(time<starts[i]+L.turns[i].duration){ti=i;break;}}
+  const t=L.turns[ti],words=t.text.split(/\s+/),total=words.reduce((a,w)=>a+w.length+1,0);
+  const frac=Math.max(0,Math.min(1,(time-starts[ti])/t.duration));
+  let a=0,wi=words.length-1;
+  for(let i=0;i<words.length;i++){a+=(words[i].length+1)/total;if(frac<=a){wi=i;break;}}
+  const key=ti+':'+wi;if(key===lastMark)return;lastMark=key;
   wordEls.forEach((ws,i)=>ws.forEach((el,j)=>{
     el.className='w'+(i<ti||(i===ti&&j<wi)?' read':i===ti&&j===wi?' now':'');
   }));
   turnEls.forEach((el,i)=>el.classList.toggle('active',i===ti));
   $('status').textContent='المقطع '+(ti+1)+' / '+L.turns.length;
-  const el=wordEls[ti]&&wordEls[ti][wi];
-  if(el)el.scrollIntoView({block:'center',behavior:'smooth'});
+  const el=wordEls[ti][wi];if(el)el.scrollIntoView({block:'center',behavior:'smooth'});
 }
-function tick(){
-  if(cur<0)return;
-  const t=L.turns[cur],words=t.text.split(/\s+/);
-  const total=words.reduce((a,w)=>a+w.length+1,0);
-  let acc=0,wi=words.length-1;const frac=audio.currentTime/(audio.duration||t.duration);
-  for(let i=0;i<words.length;i++){acc+=(words[i].length+1)/total;if(frac<=acc){wi=i;break;}}
-  mark(cur,wi);
-  if(playing)raf=requestAnimationFrame(tick);
+function tick(){markAt(audio.currentTime);if(playing)raf=requestAnimationFrame(tick);}
+function startPlay(){
+  audio.playbackRate=+$('rate').value;
+  const p=audio.play();
+  if(p)p.then(()=>{playing=true;$('play').textContent='⏸ إيقاف مؤقت';cancelAnimationFrame(raf);tick();})
+       .catch(e=>{$('status').textContent='تعذر التشغيل: '+e.message;});
 }
-async function playTurn(ti,wi){
-  cur=ti;audio.src=await loadAudio(ti);audio.playbackRate=+$('rate').value;
-  const words=L.turns[ti].text.split(/\s+/),total=words.reduce((a,w)=>a+w.length+1,0);
-  const frac=words.slice(0,wi).reduce((a,w)=>a+w.length+1,0)/total;
-  audio.onloadedmetadata=()=>{audio.currentTime=frac*(audio.duration||L.turns[ti].duration);};
-  await audio.play();playing=true;$('play').textContent='⏸ إيقاف مؤقت';
-  cancelAnimationFrame(raf);tick();
-  if(ti+1<L.turns.length)loadAudio(ti+1);
-}
-function playFrom(ti,wi){playTurn(ti,wi);}
-audio.onended=()=>{if(cur+1<L.turns.length)playTurn(cur+1,0);
-  else{playing=false;$('play').textContent='▶ تشغيل من البداية';cur=-1;}};
+function seekTo(ti,wi){audio.currentTime=wordTime(ti,wi);lastMark='';markAt(audio.currentTime);startPlay();}
+audio.onended=()=>{playing=false;$('play').textContent='▶ تشغيل من البداية';};
+audio.onerror=()=>{$('status').textContent='تعذر تحميل ملف الصوت';};
 $('play').onclick=()=>{
   if(playing){audio.pause();playing=false;$('play').textContent='▶ متابعة';}
-  else if(cur>=0&&audio.src){audio.play();playing=true;$('play').textContent='⏸ إيقاف مؤقت';tick();}
-  else playTurn(0,0);
+  else{if(audio.ended)audio.currentTime=0;startPlay();}
 };
-$('stop').onclick=()=>{audio.pause();audio.currentTime=0;playing=false;cur=-1;
-  $('play').textContent='▶ تشغيل';mark(-1,0);$('status').textContent='';};
-$('next').onclick=()=>playTurn(Math.min(cur+1,L.turns.length-1),0);
-$('prev').onclick=()=>playTurn(Math.max(cur-1,0),0);
+$('stop').onclick=()=>{audio.pause();audio.currentTime=0;playing=false;lastMark='';
+  $('play').textContent='▶ تشغيل';$('status').textContent='';
+  wordEls.forEach(ws=>ws.forEach(el=>el.className='w'));
+  turnEls.forEach(el=>el.classList.remove('active'));};
+function curTurn(){const ti=starts.findIndex((s,i)=>audio.currentTime<s+L.turns[i].duration);
+  return ti<0?L.turns.length-1:ti;}
+$('next').onclick=()=>seekTo(Math.min(curTurn()+1,L.turns.length-1),0);
+$('prev').onclick=()=>seekTo(Math.max(curTurn()-1,0),0);
 $('rate').oninput=e=>{audio.playbackRate=+e.target.value;};
 $('color').onchange=e=>{document.body.classList.toggle('red',e.target.value==='red');};
 </script>
