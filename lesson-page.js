@@ -471,7 +471,6 @@ async function start(){
   $('next').addEventListener('click', function(){ seekTo(Math.min(turnAt(audio.currentTime) + 1, L.turns.length - 1), 0); });
   $('prev').addEventListener('click', function(){ seekTo(Math.max(turnAt(audio.currentTime) - 1, 0), 0); });
   $('rate').addEventListener('input', function(event){ audio.playbackRate = Number(event.target.value); });
-  $('color').addEventListener('change', function(event){ document.body.classList.toggle('red', event.target.value === 'red'); });
   $('reading-mode').addEventListener('change', function(){
     paragraphStopIndex = $('reading-mode').value === 'paragraph' && !audio.paused ? turnAt(audio.currentTime) : null;
     completedParagraph = null;
