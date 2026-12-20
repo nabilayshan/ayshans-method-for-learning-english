@@ -276,6 +276,12 @@ async function start(){
           return;
         }
         const activeSelection = window.getSelection();
+        if (suppressNextWordClick ||
+            (selectionIsInsideLesson(activeSelection) && activeSelection.toString().trim().length >= 2)) {
+          suppressNextWordClick = false;
+          event.preventDefault();
+          return;
+        }
         if (activeSelection) activeSelection.removeAllRanges();
         if (currentBubble && currentBubble.isConnected) {
           currentBubble.remove();
@@ -536,6 +542,7 @@ async function start(){
   let longPressTriggered = false;
   let longPressAt = 0;
   let pressStart = null;
+  let suppressNextWordClick = false;
   let currentSelection = '';
   let currentTurnIndex = 0;
   let currentTranslation = '';
@@ -578,8 +585,9 @@ async function start(){
       targetRect = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : cardRect;
     }
     const centerX = targetRect.left + targetRect.width / 2 - cardRect.left;
-    const above = targetRect.top - cardRect.top - bubble.offsetHeight - 8;
-    const top = above >= 24 ? above : Math.max(24, targetRect.bottom - cardRect.top + 7);
+    // Keep the translation panel above the selected line, even when this requires
+    // letting it extend slightly beyond the top edge of the paragraph card.
+    const top = targetRect.top - cardRect.top - bubble.offsetHeight - 10;
     const maxLeft = Math.max(8, cardRect.width - bubble.offsetWidth - 8);
     const left = Math.max(8, Math.min(maxLeft, centerX - bubble.offsetWidth / 2));
     bubble.style.top = Math.round(top) + 'px';
@@ -830,6 +838,8 @@ async function start(){
 
 
   document.addEventListener('selectionchange', function(){
+    // Do not place the translation panel while the learner is still dragging.
+    if (pressStart || suppressNextWordClick) return;
     clearTimeout(selectionTimer);
     selectionTimer = setTimeout(function(){
       const selection = window.getSelection();
@@ -859,9 +869,10 @@ async function start(){
     const word = event.target.closest && event.target.closest('.w');
     if (!word) return;
     longPressTriggered = false;
-    pressStart = {x:event.clientX, y:event.clientY, word:word};
+    pressStart = {x:event.clientX, y:event.clientY, word:word, moved:false};
     clearTimeout(pressTimer);
     pressTimer = setTimeout(function(){
+      if (!pressStart || pressStart.moved) return;
       longPressTriggered = true;
       longPressAt = Date.now();
       const selection = window.getSelection();
@@ -874,6 +885,7 @@ async function start(){
   document.addEventListener('pointermove', function(event){
     if (!pressStart) return;
     if (Math.abs(event.clientX - pressStart.x) > 12 || Math.abs(event.clientY - pressStart.y) > 12) {
+      pressStart.moved = true;
       clearTimeout(pressTimer);
       pressTimer = null;
     }
@@ -883,17 +895,25 @@ async function start(){
     pressTimer = null;
     pressStart = null;
   }
+  function openCompletedPhraseSelection(){
+    const selection = window.getSelection();
+    if (!selectionIsInsideLesson(selection) || selection.toString().trim().length < 2) return false;
+    const range = getSelectionRange();
+    const node = selection.anchorNode && (selection.anchorNode.nodeType === 1 ? selection.anchorNode : selection.anchorNode.parentElement);
+    const card = node && node.closest ? node.closest('.turn') : null;
+    const index = card ? Array.prototype.indexOf.call(turnsRoot.children, card) : 0;
+    openSelection(selection.toString(), index, node, range);
+    return true;
+  }
   document.addEventListener('pointerup', function(){
     clearPress();
-    setTimeout(function(){
-      const selection = window.getSelection();
-      if (!selectionIsInsideLesson(selection) || selection.toString().trim().length < 2) return;
-      const range = getSelectionRange();
-      const node = selection.anchorNode && (selection.anchorNode.nodeType === 1 ? selection.anchorNode : selection.anchorNode.parentElement);
-      const card = node && node.closest ? node.closest('.turn') : null;
-      const index = card ? Array.prototype.indexOf.call(turnsRoot.children, card) : 0;
-      openSelection(selection.toString(), index, node, range);
-    }, 60);
+    if (openCompletedPhraseSelection()) {
+      // pointerup precedes the synthetic click; stop that click from seeking audio or clearing the range.
+      suppressNextWordClick = true;
+      clearTimeout(selectionTimer);
+      selectionTimer = null;
+      setTimeout(function(){ suppressNextWordClick = false; }, 900);
+    }
   });
   document.addEventListener('pointercancel', clearPress);
   document.addEventListener('contextmenu', function(event){
