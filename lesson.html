@@ -12,7 +12,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.7}
 .top{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0c1720ed;position:sticky;top:0;z-index:5}
-a{color:var(--accent);text-decoration:none;font-weight:700}.brand{font-size:12px;color:var(--muted)}
+a{color:var(--accent);text-decoration:none;font-weight:700}.brand{font-size:12px;color:var(--muted)}.top-progress{font-size:12px;white-space:nowrap}
 main{max-width:850px;margin:auto;padding:18px 16px 40px}
 .heading{text-align:center;padding:14px 0 18px}.heading h1{font-size:23px;margin:0 0 5px}.heading p{margin:0;color:var(--muted);font-size:14px}
 #offline{font-size:12px;color:var(--muted);margin:0 auto 12px;text-align:center}
@@ -40,13 +40,25 @@ select{background:#203847;color:var(--text);border:1px solid #86dcf444;border-ra
 .turn-reading-toggle.is-off .reading-indicator{background:#ff555d;box-shadow:0 0 8px #ff555d99}
 .words{direction:ltr;text-align:left;font-size:18px;line-height:1.95;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
 .w{border-radius:5px;padding:0 2px;cursor:pointer;user-select:text;-webkit-user-select:text}
-.w.read{color:#7895a5}.w.now{background:var(--yellow);color:#111;font-weight:700}
+.w.now{background:var(--yellow);color:#111;font-weight:700}
+.w.error-spelling,.w.error-pronunciation,.w.error-tense,.w.error-grammar{border-radius:4px}
+.w.error-spelling{border-bottom:2px solid #e34d4d}
+.w.error-pronunciation{border-bottom:2px solid #3488e5}
+.w.error-tense{border-bottom:2px solid #ed922e}
+.w.error-grammar{border-bottom:2px solid #98653d}
 body.red .w.now{background:var(--red);color:#fff}
 .replay{font-size:11px;padding:4px 9px;margin-top:6px}
 .inline-translation{position:absolute;z-index:8;min-width:170px;max-width:min(340px,calc(100% - 16px));padding:9px 11px;border:1px solid #e6c75d;border-radius:12px;background:#fff1b8;color:#17272b;box-shadow:0 8px 24px #0008;direction:rtl;text-align:right}
 .inline-translation .translation-result{display:block;width:100%;background:transparent;color:#17272b;padding:0;text-align:right;white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.55;font-weight:800}
 .inline-translation .translation-hint{display:block;color:#4d5b50;font-size:10px;margin-top:3px}
-.inline-translation .translation-add{display:block;margin-top:6px;background:#236c72;color:#fff;border-color:#236c72;font-size:11px;padding:5px 8px}
+.inline-translation .translation-actions{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:7px}
+.inline-translation .translation-add{display:block;margin:0;background:#236c72;color:#fff;border-color:#236c72;font-size:11px;padding:5px 8px}
+.inline-translation .translation-error-actions{display:flex;flex-wrap:wrap;gap:4px}
+.inline-translation .translation-error-button{font-size:10px;padding:4px 7px;color:#fff;border:1px solid #ffffff33;border-radius:7px}
+.inline-translation .error-button-spelling{background:#d94343}
+.inline-translation .error-button-pronunciation{background:#2478d4}
+.inline-translation .error-button-tense{background:#e58b24}
+.inline-translation .error-button-grammar{background:#875a35}
 .turn{overflow:visible}
 #practice-panel{background:var(--panel);border:1px solid #73d5c266;border-radius:15px;padding:14px;margin:14px 0}
 #practice-panel h2{font-size:17px;margin:0 0 7px}
@@ -66,7 +78,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 </style>
 </head>
 <body>
-<div class="top"><a href="./index.html">← مكتبة الدروس</a><span class="brand">AYSHAN'S METHOD</span></div>
+<div class="top"><a href="./index.html">← مكتبة الدروس</a><a class="top-progress" href="./progress.html">سجل الأخطاء والتقدم</a><span class="brand">AYSHAN'S METHOD</span></div>
 <main>
   <div class="heading"><h1 id="page-title">جارٍ تحميل الدرس…</h1><p id="page-sub"></p></div>
   <div id="offline">جارٍ التحقق من حالة الاتصال والتخزين…</div>
@@ -105,7 +117,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
       <h2>التدريب والاختبار</h2>
       <span id="selected-count">0</span>
     </div>
-    <p id="selection-help">انقر نقرة سريعة على كلمة لبدء صوت الدرس من موضعها إذا كانت القراءة مفعّلة (الزر الأخضر) أعلى بطاقتها. اضغط مطولاً على الكلمة لترجمتها؛ ويُنطق النص إذا كانت القراءة مفعّلة. أوقف زر الفقرة (الأحمر) لمنع تشغيل الصوت أو نطق الكلمات في تلك الفقرة. ويمكنك تحديد جملة بالسحب لترجمتها.</p>
+    <p id="selection-help">النقرة السريعة تشغّل صوت الدرس من الكلمة إذا كانت قراءة الفقرة مفعّلة. الضغط المطوّل يترجم الكلمة وينطقها دائمًا، مع بقاء أزرار التدريب وتصنيف الأخطاء متاحة. ويمكنك تحديد جملة بالسحب للترجمة والنطق.</p>
     <div id="selected-list"></div>
     <div class="action-row">
       <button id="open-practice">فتح اختبار الأزمنة من النص الكامل</button>
