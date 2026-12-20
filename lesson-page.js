@@ -92,7 +92,13 @@ async function start(){
         }
         const activeSelection = window.getSelection();
         if (activeSelection) activeSelection.removeAllRanges();
-        openSelection(span.textContent, turnIndex, span, null);
+        const tappedText = span.textContent.trim();
+        if (currentBubble && currentBubble.isConnected &&
+            currentSelection === tappedText && currentBubble.parentElement === span.closest('.turn')) {
+          speakText(tappedText);
+          return;
+        }
+        openSelection(tappedText, turnIndex, span, null);
       });
       words.appendChild(span);
       if (wordIndex < wordList.length - 1) words.appendChild(document.createTextNode(' '));
@@ -325,7 +331,7 @@ async function start(){
   addEventListener('offline', refreshOffline);
   refreshOffline();
 
-  // Long-press text to pause playback and show its translation directly above the selection.
+  // Tap a word to translate and pronounce it; drag-select a phrase for the same behavior.
   let pressTimer = null;
   let longPressTriggered = false;
   let longPressAt = 0;
@@ -605,7 +611,6 @@ async function start(){
     const requestId = ++translationRequestId;
     const requestedText = currentSelection;
     speakText(requestedText);
-    let failed = false;
 
     async function requestTranslation(){
       translationButton.textContent = 'جارٍ ترجمة النص…';
@@ -626,7 +631,6 @@ async function start(){
         }
       } catch (error) {
         if (requestId !== translationRequestId || currentBubble !== bubble) return;
-        failed = true;
         translationButton.textContent = 'تعذرت الترجمة';
         hint.textContent = error && error.message ? error.message : 'تحقق من اتصال الإنترنت ثم حاول مجدداً.';
         addButton.hidden = true;
