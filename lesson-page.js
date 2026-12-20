@@ -465,7 +465,7 @@ async function start(){
     lastMark = '';
     $('play').textContent = '▶ تشغيل';
     setStatus('');
-    wordEls.forEach(function(list){ list.forEach(function(el){ el.className = 'w'; }); });
+    wordEls.forEach(function(list){ list.forEach(function(el){ el.classList.remove('read', 'now'); }); });
     turnEls.forEach(function(el){ el.classList.remove('active'); });
   });
   $('next').addEventListener('click', function(){ seekTo(Math.min(turnAt(audio.currentTime) + 1, L.turns.length - 1), 0); });
@@ -697,7 +697,7 @@ async function start(){
     if (!record.items.length) {
       const empty = document.createElement('p');
       empty.className = 'empty-note';
-      empty.textContent = 'لم تضف كلمات أو جملاً بعد. انقر على كلمة لنطقها وترجمتها، أو حدّد جملة بالسحب.';
+      empty.textContent = 'لم تضف كلمات أو جملاً بعد. اضغط مطولاً على كلمة لترجمتها أو حدّد جملة بالسحب.';
       list.appendChild(empty);
     } else {
       record.items.forEach(function(item){
