@@ -64,8 +64,8 @@ async function responseFromCachedAudio(cached, rangeHeader) {
   const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
   if (!match) return new Response(null, {status:416, headers:{'Accept-Ranges':'bytes'}});
 
-  const buffer = await cached.arrayBuffer();
-  const total = buffer.byteLength;
+  const blob = await cached.blob();
+  const total = blob.size;
   let start, end;
   if (match[1] === '') {
     const suffixLength = Number(match[2]);
@@ -83,7 +83,7 @@ async function responseFromCachedAudio(cached, rangeHeader) {
     });
   }
 
-  const part = buffer.slice(start, end + 1);
+  const part = blob.slice(start, end + 1, cached.headers.get('Content-Type') || 'audio/mpeg');
   const headers = new Headers();
   headers.set('Content-Type', cached.headers.get('Content-Type') || 'audio/mpeg');
   headers.set('Accept-Ranges', 'bytes');
