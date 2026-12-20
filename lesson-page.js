@@ -548,6 +548,7 @@ async function start(){
   let pressStart = null;
   let selectionToolEnabled = readJSON('ayshan-selection-tool-enabled-v1', false) === true;
   let selectionDrag = null;
+  let nativeSelectionInProgress = false;
   let suppressNextWordClick = false;
   let currentSelection = '';
   let currentTurnIndex = 0;
@@ -932,7 +933,7 @@ async function start(){
 
   document.addEventListener('selectionchange', function(){
     // Do not place the translation panel while the learner is still dragging.
-    if (pressStart || selectionDrag || suppressNextWordClick) return;
+    if (pressStart || selectionDrag || nativeSelectionInProgress || suppressNextWordClick) return;
     clearTimeout(selectionTimer);
     selectionTimer = setTimeout(function(){
       const selection = window.getSelection();
@@ -964,7 +965,10 @@ async function start(){
     const words = target && target.closest ? target.closest('.words') : null;
     if (!words || !turnsRoot.contains(words) || (target.closest && target.closest('.inline-translation'))) return;
     const startRange = caretRangeAtPoint(event.clientX, event.clientY);
-    if (!startRange) return; // Keep native browser selection as a fallback.
+    if (!startRange) {
+      nativeSelectionInProgress = true;
+      return; // Keep native browser selection as a fallback.
+    }
     clearTimeout(pressTimer);
     pressTimer = null;
     pressStart = null;
@@ -1012,8 +1016,20 @@ async function start(){
     event.preventDefault();
   }, {passive:false});
 
+  document.addEventListener('pointerup', function(){
+    if (!nativeSelectionInProgress) return;
+    nativeSelectionInProgress = false;
+    setTimeout(function(){
+      if (openCurrentSelectedPhrase()) {
+        suppressNextWordClick = true;
+        setTimeout(function(){ suppressNextWordClick = false; }, 900);
+      }
+    }, 70);
+  });
+
   document.addEventListener('pointercancel', function(){
     selectionDrag = null;
+    nativeSelectionInProgress = false;
   });
 
   document.addEventListener('pointerdown', function(event){
