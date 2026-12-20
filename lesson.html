@@ -55,8 +55,10 @@ async function start(){
  });
  const audio=new Audio();audio.preload='metadata';
  const remoteUrl=new URL(L.audio,document.baseURI).href;
- const localMatch=remoteUrl.match(/\/lesson1\.mp3(?:$|\?)/);
- const audioSources=localMatch?[new URL('./lesson1.mp3',document.baseURI).href,remoteUrl]:[remoteUrl];
+ // Try the matching audio file deployed beside this page first; fall back to its original URL.
+ const audioName=new URL(remoteUrl).pathname.split('/').pop();
+ const localUrl=new URL('./'+audioName,document.baseURI).href;
+ const audioSources=localUrl!==remoteUrl?[localUrl,remoteUrl]:[remoteUrl];
  let sourceIndex=0,playing=false,raf=null,lastMark='';
  function loadSource(i){sourceIndex=i;audio.src=audioSources[i];audio.load();}
  loadSource(0);
