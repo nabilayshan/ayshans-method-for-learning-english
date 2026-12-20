@@ -270,6 +270,10 @@ async function start(){
       span.dataset.turn = String(turnIndex);
       span.dataset.word = String(wordIndex);
       span.addEventListener('click', function(event){
+        if (selectionToolEnabled) {
+          event.preventDefault();
+          return;
+        }
         if (longPressTriggered) {
           longPressTriggered = false;
           event.preventDefault();
@@ -542,6 +546,8 @@ async function start(){
   let longPressTriggered = false;
   let longPressAt = 0;
   let pressStart = null;
+  let selectionToolEnabled = readJSON('ayshan-selection-tool-enabled-v1', false) === true;
+  let selectionDrag = null;
   let suppressNextWordClick = false;
   let currentSelection = '';
   let currentTurnIndex = 0;
@@ -549,6 +555,40 @@ async function start(){
   let currentBubble = null;
   let selectionTimer = null;
   let translationRequestId = 0;
+
+  const selectionToolButton = $('selection-tool');
+  function updateSelectionToolButton(){
+    if (!selectionToolButton) return;
+    selectionToolButton.classList.toggle('is-active', selectionToolEnabled);
+    selectionToolButton.setAttribute('aria-pressed', String(selectionToolEnabled));
+    selectionToolButton.textContent = selectionToolEnabled
+      ? '✓ أداة تحديد الجمل مفعّلة'
+      : '✎ أداة تحديد الجمل';
+    document.body.classList.toggle('selection-tool-active', selectionToolEnabled);
+    $('selection-help').classList.toggle('tool-active', selectionToolEnabled);
+  }
+  if (selectionToolButton) {
+    updateSelectionToolButton();
+    selectionToolButton.addEventListener('click', function(){
+      selectionToolEnabled = !selectionToolEnabled;
+      try { localStorage.setItem('ayshan-selection-tool-enabled-v1', JSON.stringify(selectionToolEnabled)); } catch (_) {}
+      if (!selectionToolEnabled) {
+        selectionDrag = null;
+        const selection = window.getSelection();
+        if (selection) selection.removeAllRanges();
+        $('selection-help').textContent = 'النقرة السريعة تشغّل صوت الدرس من الكلمة إذا كانت قراءة الفقرة مفعّلة. الضغط المطوّل يترجم الكلمة وينطقها دائمًا. لتحديد جملة أو سطر، فعّل «أداة تحديد الجمل» من شريط التحكم ثم اسحب إصبعك فوق النص من بدايته إلى نهايته.';
+        setStatus('أُوقفت أداة تحديد الجمل. عاد النقر السريع إلى تشغيل صوت الدرس.');
+      } else {
+        $('selection-help').textContent = 'أداة التحديد مفعّلة: اسحب إصبعك أو مؤشر الفأرة فوق الكلمات لتحديد جملة أو سطر كامل. ستظهر بطاقة الترجمة بعد رفع إصبعك.';
+        setStatus('أداة تحديد الجمل مفعّلة. اسحب على النص لتحديد عبارة أو سطر.');
+      }
+      updateSelectionToolButton();
+    });
+    if (selectionToolEnabled) {
+      $('selection-help').textContent = 'أداة التحديد مفعّلة: اسحب إصبعك أو مؤشر الفأرة فوق الكلمات لتحديد جملة أو سطر كامل. ستظهر بطاقة الترجمة بعد رفع إصبعك.';
+      setStatus('أداة تحديد الجمل مفعّلة. اسحب على النص لتحديد عبارة أو سطر.');
+    }
+  }
 
   function selectionIsInsideLesson(selection){
     return !!(selection && !selection.isCollapsed &&
@@ -563,6 +603,59 @@ async function start(){
     const selection = window.getSelection();
     if (!selectionIsInsideLesson(selection) || !selection.rangeCount) return null;
     return selection.getRangeAt(0).cloneRange();
+  }
+  function caretRangeAtPoint(x, y){
+    let range = null;
+    try {
+      if (typeof document.caretRangeFromPoint === 'function') {
+        range = document.caretRangeFromPoint(x, y);
+      } else if (typeof document.caretPositionFromPoint === 'function') {
+        const position = document.caretPositionFromPoint(x, y);
+        if (position) {
+          range = document.createRange();
+          range.setStart(position.offsetNode, position.offset);
+          range.collapse(true);
+        }
+      }
+    } catch (_) { range = null; }
+    if (!range || !range.startContainer || !turnsRoot.contains(range.startContainer)) return null;
+    const node = range.startContainer.nodeType === 1
+      ? range.startContainer : range.startContainer.parentElement;
+    if (!node || !node.closest || !node.closest('.words')) return null;
+    return range.cloneRange();
+  }
+  function updateManualSelection(endRange){
+    if (!selectionDrag || !endRange) return false;
+    const startRange = selectionDrag.startRange;
+    const range = document.createRange();
+    const order = startRange.compareBoundaryPoints(window.Range.START_TO_START, endRange);
+    try {
+      if (order <= 0) {
+        range.setStart(startRange.startContainer, startRange.startOffset);
+        range.setEnd(endRange.startContainer, endRange.startOffset);
+      } else {
+        range.setStart(endRange.startContainer, endRange.startOffset);
+        range.setEnd(startRange.startContainer, startRange.startOffset);
+      }
+      const selection = window.getSelection();
+      if (!selection) return false;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+  function openCurrentSelectedPhrase(){
+    const selection = window.getSelection();
+    if (!selectionIsInsideLesson(selection) || selection.toString().trim().length < 2) return false;
+    const range = getSelectionRange();
+    const node = selection.anchorNode && (selection.anchorNode.nodeType === 1
+      ? selection.anchorNode : selection.anchorNode.parentElement);
+    const card = node && node.closest ? node.closest('.turn') : null;
+    const index = card ? Array.prototype.indexOf.call(turnsRoot.children, card) : 0;
+    openSelection(selection.toString(), index, node, range);
+    return true;
   }
   function getTurnCard(anchor, range, turnIndex){
     if (anchor && anchor.closest) {
@@ -587,7 +680,7 @@ async function start(){
     const centerX = targetRect.left + targetRect.width / 2 - cardRect.left;
     // Keep the translation panel above the selected line, even when this requires
     // letting it extend slightly beyond the top edge of the paragraph card.
-    const top = targetRect.top - cardRect.top - bubble.offsetHeight - 10;
+    const top = targetRect.top - cardRect.top - bubble.offsetHeight - 28;
     const maxLeft = Math.max(8, cardRect.width - bubble.offsetWidth - 8);
     const left = Math.max(8, Math.min(maxLeft, centerX - bubble.offsetWidth / 2));
     bubble.style.top = Math.round(top) + 'px';
@@ -839,7 +932,7 @@ async function start(){
 
   document.addEventListener('selectionchange', function(){
     // Do not place the translation panel while the learner is still dragging.
-    if (pressStart || suppressNextWordClick) return;
+    if (pressStart || selectionDrag || suppressNextWordClick) return;
     clearTimeout(selectionTimer);
     selectionTimer = setTimeout(function(){
       const selection = window.getSelection();
@@ -866,8 +959,66 @@ async function start(){
   });
 
   document.addEventListener('pointerdown', function(event){
+    if (!selectionToolEnabled || event.button > 0) return;
+    const target = event.target;
+    const words = target && target.closest ? target.closest('.words') : null;
+    if (!words || !turnsRoot.contains(words) || (target.closest && target.closest('.inline-translation'))) return;
+    const startRange = caretRangeAtPoint(event.clientX, event.clientY);
+    if (!startRange) return; // Keep native browser selection as a fallback.
+    clearTimeout(pressTimer);
+    pressTimer = null;
+    pressStart = null;
+    if (currentBubble && currentBubble.isConnected) {
+      currentBubble.remove();
+      currentBubble = null;
+      currentSelection = '';
+      currentTranslation = '';
+      translationRequestId++;
+    }
+    selectionDrag = {
+      pointerId:event.pointerId,
+      startRange:startRange,
+      moved:false,
+      startX:event.clientX,
+      startY:event.clientY
+    };
+    try { if (target.setPointerCapture) target.setPointerCapture(event.pointerId); } catch (_) {}
+    event.preventDefault();
+  });
+
+  document.addEventListener('pointermove', function(event){
+    if (!selectionToolEnabled || !selectionDrag ||
+        (selectionDrag.pointerId !== undefined && event.pointerId !== selectionDrag.pointerId)) return;
+    const distance = Math.hypot(event.clientX - selectionDrag.startX, event.clientY - selectionDrag.startY);
+    if (distance > 5) selectionDrag.moved = true;
+    const endRange = caretRangeAtPoint(event.clientX, event.clientY);
+    if (endRange) updateManualSelection(endRange);
+    event.preventDefault();
+  }, {passive:false});
+
+  document.addEventListener('pointerup', function(event){
+    if (!selectionToolEnabled || !selectionDrag ||
+        (selectionDrag.pointerId !== undefined && event.pointerId !== selectionDrag.pointerId)) return;
+    const endRange = caretRangeAtPoint(event.clientX, event.clientY);
+    if (endRange) updateManualSelection(endRange);
+    const moved = selectionDrag.moved;
+    selectionDrag = null;
+    pressStart = null;
+    if (moved && openCurrentSelectedPhrase()) {
+      suppressNextWordClick = true;
+      setTimeout(function(){ suppressNextWordClick = false; }, 900);
+      setStatus('تم تحديد النص. يمكنك ترجمته أو إضافته إلى التدريب أو تصنيف الخطأ.');
+    }
+    event.preventDefault();
+  }, {passive:false});
+
+  document.addEventListener('pointercancel', function(){
+    selectionDrag = null;
+  });
+
+  document.addEventListener('pointerdown', function(event){
     const word = event.target.closest && event.target.closest('.w');
-    if (!word) return;
+    if (!word || selectionToolEnabled) return;
     longPressTriggered = false;
     pressStart = {x:event.clientX, y:event.clientY, word:word, moved:false};
     clearTimeout(pressTimer);
@@ -918,7 +1069,7 @@ async function start(){
   document.addEventListener('pointercancel', clearPress);
   document.addEventListener('contextmenu', function(event){
     const word = event.target.closest && event.target.closest('.w');
-    if (!word) return;
+    if (!word || selectionToolEnabled) return;
     event.preventDefault();
     clearTimeout(pressTimer);
     pressTimer = null;
