@@ -1,7 +1,8 @@
-const CACHE_NAME = 'ayshan-english-v4';
+const CACHE_NAME = 'ayshan-english-v5';
 const SHELL = [
   './',
   './index.html',
+  './series.html',
   './lesson.html',
   './lesson-page.js',
   './practice.html',
