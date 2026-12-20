@@ -311,6 +311,9 @@ async function start(){
     turnEls.push(card);
   });
   applyErrorHighlights();
+  window.addEventListener('storage', function(event){
+    if (event.key === ERRORS_KEY) applyErrorHighlights();
+  });
 
   const audio = $('audio-player');
   audio.preload = 'metadata';
