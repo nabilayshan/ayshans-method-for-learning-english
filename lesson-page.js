@@ -6,6 +6,7 @@ const lessonIndex = Number(params.get('id'));
 const DB_KEY = 'ayshan-practice-v1';
 const TRANSLATION_KEY = 'ayshan-translation-cache-v1';
 const READING_SETTINGS_KEY = 'ayshan-reading-enabled-v1';
+const ERRORS_KEY = 'ayshan-errors-v1';
 
 function readJSON(key, fallback){
   try { return JSON.parse(localStorage.getItem(key) || ''); } catch (_) { return fallback; }
@@ -75,6 +76,138 @@ async function start(){
     try { localStorage.setItem(READING_SETTINGS_KEY, JSON.stringify(allReadingSettings)); }
     catch (_) { setStatus('تعذر حفظ حالة القراءة لهذه الفقرة على الجهاز.'); }
   }
+
+  const ERROR_CATEGORIES = {
+    spelling:{label:'إملاء', color:'#e34d4d', className:'error-spelling'},
+    pronunciation:{label:'صوت', color:'#3488e5', className:'error-pronunciation'},
+    tense:{label:'أزمنة', color:'#ed922e', className:'error-tense'},
+    grammar:{label:'قواعد', color:'#98653d', className:'error-grammar'}
+  };
+  function readErrorStore(){
+    const store = readJSON(ERRORS_KEY, {});
+    if (!store || typeof store !== 'object') return {version:1, active:[], events:[]};
+    if (!Array.isArray(store.active)) store.active = [];
+    if (!Array.isArray(store.events)) store.events = [];
+    store.version = 1;
+    return store;
+  }
+  function saveErrorStore(store){
+    try {
+      localStorage.setItem(ERRORS_KEY, JSON.stringify(store));
+      return true;
+    } catch (_) {
+      setStatus('تعذر حفظ سجل الأخطاء. قد تكون مساحة التخزين في المتصفح ممتلئة.');
+      return false;
+    }
+  }
+  function normalizeErrorText(text){
+    return String(text || '').normalize('NFKC').toLowerCase()
+      .replace(/[’‘]/g, "'")
+      .replace(/[^a-z0-9']+/g, ' ')
+      .trim().replace(/\\s+/g, ' ');
+  }
+  function recordLearningError(text, category, turnIndex){
+    const clean = String(text || '').replace(/\\s+/g, ' ').trim();
+    const normalized = normalizeErrorText(clean);
+    if (!clean || !normalized || !ERROR_CATEGORIES[category]) return;
+    const store = readErrorStore();
+    const now = Date.now();
+    const lessonId = String(lessonIndex);
+    let entry = store.active.find(function(item){
+      return item.category === category && item.normalized === normalized;
+    });
+    const source = {lessonId:lessonId, lessonTitle:L.title, turnIndex:Number.isInteger(turnIndex) ? turnIndex : 0};
+    if (entry) {
+      entry.occurrences = (Number(entry.occurrences) || 1) + 1;
+      entry.lastAddedAt = now;
+      if (!Array.isArray(entry.sources)) entry.sources = [];
+      if (!entry.sources.some(function(item){ return item.lessonId === lessonId; })) entry.sources.push(source);
+    } else {
+      entry = {
+        id:'error-' + now + '-' + Math.random().toString(36).slice(2,8),
+        text:clean,
+        normalized:normalized,
+        category:category,
+        occurrences:1,
+        firstAddedAt:now,
+        lastAddedAt:now,
+        sources:[source]
+      };
+      store.active.push(entry);
+    }
+    store.events.push({
+      id:'event-' + now + '-' + Math.random().toString(36).slice(2,8),
+      errorId:entry.id,
+      text:clean,
+      normalized:normalized,
+      category:category,
+      timestamp:now,
+      lessonId:lessonId,
+      lessonTitle:L.title,
+      turnIndex:Number.isInteger(turnIndex) ? turnIndex : 0,
+      repeated:entry.occurrences > 1
+    });
+    if (!saveErrorStore(store)) return;
+    applyErrorHighlights();
+    setStatus('تم حفظ العنصر في سجل ' + ERROR_CATEGORIES[category].label + '، وسيظل مميزاً في الدروس.');
+  }
+  function applyErrorHighlights(){
+    const store = readErrorStore();
+    const markerSets = wordEls.map(function(list){
+      return list.map(function(){ return new Set(); });
+    });
+    wordEls.forEach(function(list, turnIndex){
+      const tokens = list.map(function(span){ return normalizeErrorText(span.textContent); });
+      store.active.forEach(function(entry){
+        const phrase = normalizeErrorText(entry.normalized || entry.text).split(' ').filter(Boolean);
+        if (!phrase.length || !ERROR_CATEGORIES[entry.category]) return;
+        for (let start = 0; start <= tokens.length - phrase.length; start++) {
+          let matches = true;
+          for (let offset = 0; offset < phrase.length; offset++) {
+            if (tokens[start + offset] !== phrase[offset]) { matches = false; break; }
+          }
+          if (matches) {
+            for (let offset = 0; offset < phrase.length; offset++) {
+              markerSets[turnIndex][start + offset].add(entry.category);
+            }
+          }
+        }
+      });
+    });
+    const colors = {spelling:'#e34d4d', pronunciation:'#3488e5', tense:'#ed922e', grammar:'#98653d'};
+    wordEls.forEach(function(list, turnIndex){
+      list.forEach(function(span, wordIndex){
+        Object.keys(ERROR_CATEGORIES).forEach(function(category){
+          span.classList.remove(ERROR_CATEGORIES[category].className);
+        });
+        const categories = Array.from(markerSets[turnIndex][wordIndex]);
+        categories.forEach(function(category){
+          span.classList.add(ERROR_CATEGORIES[category].className);
+        });
+        if (categories.length) {
+          span.style.backgroundImage = categories.map(function(category){
+            return 'linear-gradient(to right,' + colors[category] + ' 0 100%)';
+          }).join(',');
+          span.style.backgroundSize = categories.map(function(){ return '100% 3px'; }).join(',');
+          span.style.backgroundPosition = categories.map(function(_, index){
+            return 'left calc(100% - ' + (index * 3) + 'px)';
+          }).join(',');
+          span.style.backgroundRepeat = 'no-repeat';
+          span.style.paddingBottom = Math.max(3, categories.length * 3) + 'px';
+          span.title = 'خطأ مسجل: ' + categories.map(function(category){
+            return ERROR_CATEGORIES[category].label;
+          }).join('، ');
+        } else {
+          span.style.backgroundImage = '';
+          span.style.backgroundSize = '';
+          span.style.backgroundPosition = '';
+          span.style.backgroundRepeat = '';
+          span.style.paddingBottom = '';
+          span.removeAttribute('title');
+        }
+      });
+    });
+  }
   let elapsed = 0;
 
   L.turns.forEach(function(turn, turnIndex){
@@ -120,10 +253,6 @@ async function start(){
       if (!enabled && playing && turnAt(audio.currentTime) === turnIndex) {
         audio.pause();
         setStatus('أوقفت القراءة الصوتية لهذه الفقرة.');
-      }
-      if (!enabled && currentBubble && currentBubble.parentElement === card &&
-          'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
       }
     });
 
@@ -181,6 +310,7 @@ async function start(){
     turnsRoot.appendChild(card);
     turnEls.push(card);
   });
+  applyErrorHighlights();
 
   const audio = $('audio-player');
   audio.preload = 'metadata';
@@ -236,7 +366,8 @@ async function start(){
     lastMark = key;
     wordEls.forEach(function(list, i){
       list.forEach(function(el, j){
-        el.className = 'w' + (i < turnIndex || (i === turnIndex && j < wordIndex) ? ' read' : (i === turnIndex && j === wordIndex ? ' now' : ''));
+        el.classList.remove('read', 'now');
+        if (i === turnIndex && j === wordIndex) el.classList.add('now');
       });
     });
     turnEls.forEach(function(el, i){ el.classList.toggle('active', i === turnIndex); });
@@ -618,39 +749,57 @@ async function start(){
 
     const hint = document.createElement('span');
     hint.className = 'translation-hint';
-    hint.textContent = selectionSpeechEnabled
-      ? 'بدأ نطق النص الإنجليزي تلقائياً، وجارٍ إظهار معناه.'
-      : 'القراءة الصوتية متوقفة لهذه الفقرة؛ ستظهر الترجمة دون نطق.';
+    hint.textContent = 'يُنطق النص الإنجليزي تلقائياً، وتظهر ترجمته هنا.';
+
+    const actions = document.createElement('div');
+    actions.className = 'translation-actions';
 
     const addButton = document.createElement('button');
     addButton.type = 'button';
     addButton.className = 'translation-add';
     addButton.textContent = '＋ إضافة إلى التدريب';
     addButton.hidden = true;
-    addButton.addEventListener('click', function(){ addTrainingItem(currentSelection, currentTranslation, currentTurnIndex); });
+    addButton.addEventListener('click', function(){
+      addTrainingItem(currentSelection, currentTranslation, currentTurnIndex);
+    });
 
-    bubble.append(translationButton, hint, addButton);
+    const errorButtons = document.createElement('div');
+    errorButtons.className = 'translation-error-actions';
+    [
+      {category:'spelling', label:'إملاء'},
+      {category:'pronunciation', label:'صوت'},
+      {category:'tense', label:'أزمنة'},
+      {category:'grammar', label:'قواعد'}
+    ].forEach(function(item){
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'translation-error-button error-button-' + item.category;
+      button.textContent = item.label;
+      button.title = 'إضافة النص المحدد إلى أخطاء ' + ERROR_CATEGORIES[item.category].label;
+      button.addEventListener('click', function(){
+        recordLearningError(currentSelection, item.category, currentTurnIndex);
+      });
+      errorButtons.appendChild(button);
+    });
+
+    actions.append(addButton, errorButtons);
+    bubble.append(translationButton, hint, actions);
     card.appendChild(bubble);
     currentBubble = bubble;
     placeInlineBubble(bubble, card, anchorElement, range);
     const requestId = ++translationRequestId;
     const requestedText = currentSelection;
-    const selectionSpeechEnabled = isTurnReadingEnabled(currentTurnIndex);
-    if (selectionSpeechEnabled) speakText(requestedText);
+    speakText(requestedText);
 
     async function requestTranslation(){
       translationButton.textContent = 'جارٍ ترجمة النص…';
-      hint.textContent = selectionSpeechEnabled
-        ? 'تم بدء النطق تلقائياً؛ يتم الاتصال بخدمة الترجمة.'
-        : 'النطق متوقف لهذه الفقرة؛ يتم الاتصال بخدمة الترجمة.';
+      hint.textContent = 'يُنطق النص الإنجليزي تلقائياً، ويتم الاتصال بخدمة الترجمة.';
       try {
         const translation = await translateText(requestedText);
         if (requestId !== translationRequestId || currentBubble !== bubble) return;
         currentTranslation = translation;
         translationButton.textContent = translation;
-        hint.textContent = selectionSpeechEnabled
-          ? 'المعنى العربي الأشهر. انقر على كلمة أخرى للترجمة والنطق.'
-          : 'المعنى العربي الأشهر. النطق متوقف لهذه الفقرة.';
+        hint.textContent = 'المعنى العربي الأشهر. يمكنك إضافته إلى التدريب أو تصنيف نوع الخطأ.';
         addButton.hidden = false;
         requestAnimationFrame(function(){ placeInlineBubble(bubble, card, anchorElement, range); });
         try {
