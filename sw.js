@@ -6,14 +6,23 @@ self.addEventListener('install',event=>{
 self.addEventListener('activate',event=>{
  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('ayshan-english-')&&k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
-async function cacheAudio(url){
- const cache=await caches.open(CACHE_NAME);
- const sameOrigin=url.origin===self.location.origin;
- const request=new Request(url.href,{method:'GET',mode:sameOrigin?'same-origin':'no-cors',credentials:'omit',cache:'no-store'});
- const response=await fetch(request);
- if(!response.ok&&response.type!=='opaque')throw new Error('تعذر تنزيل ملف الصوت (HTTP '+response.status+').');
- await cache.put(url.href,response.clone());
+const audioJobs=new Map();
+async function getAndCacheAudio(url){
+ const key=url.href;
+ if(audioJobs.has(key))return (await audioJobs.get(key)).clone();
+ const job=(async()=>{
+  const cache=await caches.open(CACHE_NAME);
+  const sameOrigin=url.origin===self.location.origin;
+  const request=new Request(url.href,{method:'GET',mode:sameOrigin?'same-origin':'no-cors',credentials:'omit',cache:'no-store'});
+  const response=await fetch(request);
+  if(!response.ok&&response.type!=='opaque')throw new Error('تعذر تنزيل ملف الصوت (HTTP '+response.status+').');
+  await cache.put(key,response.clone());
+  return response;
+ })();
+ audioJobs.set(key,job);
+ try{return (await job).clone();}finally{audioJobs.delete(key);}
 }
+async function cacheAudio(url){await getAndCacheAudio(url);}
 self.addEventListener('message',event=>{
  if(!event.data||event.data.type!=='CACHE_AUDIO')return;
  const port=event.ports&&event.ports[0];
@@ -34,11 +43,7 @@ self.addEventListener('fetch',event=>{
    const cache=await caches.open(CACHE_NAME),cached=await cache.match(url.href);
    if(cached)return cached;
    try{
-    const sameOrigin=url.origin===self.location.origin;
-    const clean=new Request(url.href,{method:'GET',mode:sameOrigin?'same-origin':'no-cors',credentials:'omit'});
-    const response=await fetch(clean);
-    if(response.ok||response.type==='opaque')await cache.put(url.href,response.clone());
-    return response;
+    return await getAndCacheAudio(url);
    }catch(_){return new Response('هذا الصوت غير متاح دون اتصال. احفظ الدرس أثناء الاتصال أولاً.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});}
   })());return;
  }
