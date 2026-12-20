@@ -618,6 +618,19 @@ async function start(){
     }, 420);
   });
 
+  // Close the inline translation when the user taps outside it.
+  // Taps on lesson words are handled by the word listener; taps inside the bubble remain available.
+  document.addEventListener('pointerdown', function(event){
+    const target = event.target;
+    if (target && target.closest && (target.closest('.inline-translation') || target.closest('.w'))) return;
+    if (!currentBubble || !currentBubble.isConnected) return;
+    currentBubble.remove();
+    currentBubble = null;
+    currentSelection = '';
+    currentTranslation = '';
+    translationRequestId++;
+  });
+
   document.addEventListener('pointerdown', function(event){
     const word = event.target.closest && event.target.closest('.w');
     if (!word) return;
