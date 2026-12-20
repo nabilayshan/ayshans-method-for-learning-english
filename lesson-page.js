@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const lessonIndex = Number(params.get('id'));
 const DB_KEY = 'ayshan-practice-v1';
-const TRANSLATION_KEY = 'ayshan-translation-cache-v2';
+const TRANSLATION_KEY = 'ayshan-translation-cache-v1';
 
 function readJSON(key, fallback){
   try { return JSON.parse(localStorage.getItem(key) || ''); } catch (_) { return fallback; }
@@ -390,47 +390,6 @@ async function start(){
     try { localStorage.setItem(TRANSLATION_KEY, JSON.stringify(cache)); } catch (_) {}
   }
   function translationKey(text){ return text.toLowerCase().replace(/\s+/g, ' ').trim(); }
-  function normalizeLookupText(text){
-    return String(text || '').replace(/\s+/g, ' ').trim()
-      .replace(/^[\s"'“”‘’.,!?;:]+|[\s"'“”‘’.,!?;:]+$/g, '');
-  }
-  function cleanTranslation(value){
-    const holder = document.createElement('textarea');
-    holder.innerHTML = String(value || '').replace(/<[^>]*>/g, ' ');
-    return holder.value.replace(/\s+/g, ' ').trim();
-  }
-  function hasArabic(text){ return /[\u0600-\u06FF]/.test(text); }
-  function extractPrimaryTranslation(data, sourceText){
-    const primary = cleanTranslation(data && data.responseData && data.responseData.translatedText);
-    if (hasArabic(primary)) return primary;
-    const sourceKey = translationKey(normalizeLookupText(sourceText));
-    const alternatives = Array.isArray(data && data.matches) ? data.matches
-      .map(function(match){
-        return {
-          segment: normalizeLookupText(match && match.segment),
-          translation: cleanTranslation(match && match.translation),
-          quality: Number(match && match.quality) || 0
-        };
-      })
-      .filter(function(match){ return hasArabic(match.translation); })
-      .sort(function(a,b){
-        const aExact = translationKey(a.segment) === sourceKey ? 1 : 0;
-        const bExact = translationKey(b.segment) === sourceKey ? 1 : 0;
-        return bExact - aExact || b.quality - a.quality;
-      }) : [];
-    return alternatives.length ? alternatives[0].translation : primary;
-  }
-  function keepCommonWordMeanings(translation, sourceText){
-    if (/\s/.test(normalizeLookupText(sourceText))) return translation;
-    const meanings = translation.split(/\s*(?:،|,|؛|;|\/|\n)\s*/)
-      .map(function(part){ return part.trim(); })
-      .filter(Boolean);
-    const unique = [];
-    meanings.forEach(function(meaning){
-      if (!unique.some(function(existing){ return existing === meaning; })) unique.push(meaning);
-    });
-    return unique.length > 1 ? unique.slice(0,2).join('، ') : translation;
-  }
   function splitForTranslation(text){
     const tokens = text.split(/\s+/);
     const chunks = [];
@@ -446,12 +405,10 @@ async function start(){
     return chunks;
   }
   async function translateText(text){
-    const lookupText = normalizeLookupText(text);
-    const key = translationKey(lookupText);
-    if (!key) throw new Error('لم يتم تحديد كلمة واضحة للترجمة.');
+    const key = translationKey(text);
     const cached = translationCache();
     if (cached[key]) return cached[key];
-    const chunks = splitForTranslation(lookupText);
+    const chunks = splitForTranslation(text);
     const translated = [];
     for (const chunk of chunks) {
       const query = new URLSearchParams();
@@ -473,15 +430,14 @@ async function start(){
         clearTimeout(timeout);
       }
       if (!response.ok) throw new Error('خدمة الترجمة أعادت رمز HTTP ' + response.status + '.');
-      if (!data || Number(data.responseStatus) !== 200) {
+      if (!data || Number(data.responseStatus) !== 200 || !data.responseData || !data.responseData.translatedText) {
         if (data && data.quotaFinished) throw new Error('وصلت خدمة الترجمة إلى حد الاستخدام اليومي المجاني. حاول لاحقاً.');
         throw new Error(data && data.responseDetails || 'خدمة الترجمة لم تُرجع نتيجة صالحة.');
       }
-      let translatedChunk = extractPrimaryTranslation(data, chunk);
-      if (!translatedChunk || !hasArabic(translatedChunk) || /MYMEMORY WARNING/i.test(translatedChunk)) {
-        throw new Error('لم يظهر معنى عربي موثوق لهذه الكلمة. جرّب اختيارها ضمن الجملة.');
+      const translatedChunk = String(data.responseData.translatedText).trim();
+      if (!translatedChunk || /MYMEMORY WARNING/i.test(translatedChunk)) {
+        throw new Error('خدمة الترجمة لم تُرجع ترجمة فعلية لهذا النص.');
       }
-      translatedChunk = keepCommonWordMeanings(translatedChunk, chunk);
       translated.push(translatedChunk);
     }
     const result = translated.join(' ');
