@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const lessonIndex = Number(params.get('id'));
 const DB_KEY = 'ayshan-practice-v1';
-const TRANSLATION_KEY = 'ayshan-translation-cache-v1';
+const TRANSLATION_KEY = 'ayshan-translation-cache-v2';
 
 function readJSON(key, fallback){
   try { return JSON.parse(localStorage.getItem(key) || ''); } catch (_) { return fallback; }
@@ -92,7 +92,7 @@ async function start(){
         }
         const activeSelection = window.getSelection();
         if (activeSelection) activeSelection.removeAllRanges();
-        seekTo(turnIndex, wordIndex);
+        openSelection(span.textContent, turnIndex, span, null);
       });
       words.appendChild(span);
       if (wordIndex < wordList.length - 1) words.appendChild(document.createTextNode(' '));
@@ -384,6 +384,47 @@ async function start(){
     try { localStorage.setItem(TRANSLATION_KEY, JSON.stringify(cache)); } catch (_) {}
   }
   function translationKey(text){ return text.toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function normalizeLookupText(text){
+    return String(text || '').replace(/\s+/g, ' ').trim()
+      .replace(/^[\s"'“”‘’.,!?;:]+|[\s"'“”‘’.,!?;:]+$/g, '');
+  }
+  function cleanTranslation(value){
+    const holder = document.createElement('textarea');
+    holder.innerHTML = String(value || '').replace(/<[^>]*>/g, ' ');
+    return holder.value.replace(/\s+/g, ' ').trim();
+  }
+  function hasArabic(text){ return /[\u0600-\u06FF]/.test(text); }
+  function extractPrimaryTranslation(data, sourceText){
+    const primary = cleanTranslation(data && data.responseData && data.responseData.translatedText);
+    if (hasArabic(primary)) return primary;
+    const sourceKey = translationKey(normalizeLookupText(sourceText));
+    const alternatives = Array.isArray(data && data.matches) ? data.matches
+      .map(function(match){
+        return {
+          segment: normalizeLookupText(match && match.segment),
+          translation: cleanTranslation(match && match.translation),
+          quality: Number(match && match.quality) || 0
+        };
+      })
+      .filter(function(match){ return hasArabic(match.translation); })
+      .sort(function(a,b){
+        const aExact = translationKey(a.segment) === sourceKey ? 1 : 0;
+        const bExact = translationKey(b.segment) === sourceKey ? 1 : 0;
+        return bExact - aExact || b.quality - a.quality;
+      });
+    return alternatives.length ? alternatives[0].translation : primary;
+  }
+  function keepCommonWordMeanings(translation, sourceText){
+    if (/\s/.test(normalizeLookupText(sourceText))) return translation;
+    const meanings = translation.split(/\s*(?:،|,|؛|;|\/|\n)\s*/)
+      .map(function(part){ return part.trim(); })
+      .filter(Boolean);
+    const unique = [];
+    meanings.forEach(function(meaning){
+      if (!unique.some(function(existing){ return existing === meaning; })) unique.push(meaning);
+    });
+    return unique.length > 1 ? unique.slice(0,2).join('، ') : translation;
+  }
   function splitForTranslation(text){
     const tokens = text.split(/\s+/);
     const chunks = [];
@@ -399,10 +440,12 @@ async function start(){
     return chunks;
   }
   async function translateText(text){
-    const key = translationKey(text);
+    const lookupText = normalizeLookupText(text);
+    const key = translationKey(lookupText);
+    if (!key) throw new Error('لم يتم تحديد كلمة واضحة للترجمة.');
     const cached = translationCache();
     if (cached[key]) return cached[key];
-    const chunks = splitForTranslation(text);
+    const chunks = splitForTranslation(lookupText);
     const translated = [];
     for (const chunk of chunks) {
       const query = new URLSearchParams();
@@ -428,10 +471,11 @@ async function start(){
         if (data && data.quotaFinished) throw new Error('وصلت خدمة الترجمة إلى حد الاستخدام اليومي المجاني. حاول لاحقاً.');
         throw new Error(data && data.responseDetails || 'خدمة الترجمة لم تُرجع نتيجة صالحة.');
       }
-      const translatedChunk = String(data.responseData.translatedText).trim();
-      if (!translatedChunk || /MYMEMORY WARNING/i.test(translatedChunk)) {
-        throw new Error('خدمة الترجمة لم تُرجع ترجمة فعلية لهذا النص.');
+      let translatedChunk = extractPrimaryTranslation(data, chunk);
+      if (!translatedChunk || !hasArabic(translatedChunk) || /MYMEMORY WARNING/i.test(translatedChunk)) {
+        throw new Error('لم يظهر معنى عربي موثوق لهذه الكلمة. جرّب اختيارها ضمن الجملة.');
       }
+      translatedChunk = keepCommonWordMeanings(translatedChunk, chunk);
       translated.push(translatedChunk);
     }
     const result = translated.join(' ');
@@ -493,7 +537,7 @@ async function start(){
     if (!record.items.length) {
       const empty = document.createElement('p');
       empty.className = 'empty-note';
-      empty.textContent = 'لم تضف كلمات أو جملاً بعد. اضغط مطولاً على أي كلمة أو جملة في النص لاختيارها.';
+      empty.textContent = 'لم تضف كلمات أو جملاً بعد. انقر على كلمة لنطقها وترجمتها، أو حدّد جملة بالسحب.';
       list.appendChild(empty);
     } else {
       record.items.forEach(function(item){
@@ -531,8 +575,6 @@ async function start(){
     currentSelection = clean.slice(0, 500);
     currentTurnIndex = Number.isInteger(turnIndex) ? turnIndex : 0;
     currentTranslation = '';
-    audio.pause();
-    playing = false;
     if (currentBubble) currentBubble.remove();
 
     const bubble = document.createElement('div');
@@ -540,16 +582,14 @@ async function start(){
     bubble.setAttribute('role', 'status');
     bubble.setAttribute('aria-live', 'polite');
 
-    const translationButton = document.createElement('button');
-    translationButton.type = 'button';
+    const translationButton = document.createElement('div');
     translationButton.className = 'translation-result';
     translationButton.textContent = 'جارٍ ترجمة النص…';
-    translationButton.disabled = true;
-    translationButton.setAttribute('aria-label', 'اضغط على الترجمة لسماع النص الإنجليزي');
+    translationButton.setAttribute('aria-live', 'polite');
 
     const hint = document.createElement('span');
     hint.className = 'translation-hint';
-    hint.textContent = 'ستسمع العبارة الإنجليزية عند النقر على الترجمة.';
+    hint.textContent = 'بدأ نطق النص الإنجليزي تلقائياً، وجارٍ إظهار معناه.';
 
     const addButton = document.createElement('button');
     addButton.type = 'button';
@@ -564,20 +604,18 @@ async function start(){
     placeInlineBubble(bubble, card, anchorElement, range);
     const requestId = ++translationRequestId;
     const requestedText = currentSelection;
-    const requestedTurn = currentTurnIndex;
+    speakText(requestedText);
     let failed = false;
 
     async function requestTranslation(){
-      translationButton.disabled = true;
       translationButton.textContent = 'جارٍ ترجمة النص…';
-      hint.textContent = 'يتم الاتصال بخدمة الترجمة.';
+      hint.textContent = 'تم بدء النطق تلقائياً؛ يتم الاتصال بخدمة الترجمة.';
       try {
         const translation = await translateText(requestedText);
         if (requestId !== translationRequestId || currentBubble !== bubble) return;
         currentTranslation = translation;
         translationButton.textContent = translation;
-        translationButton.disabled = false;
-        hint.textContent = 'انقر على الترجمة لسماع الإنجليزية.';
+        hint.textContent = 'المعنى العربي الأشهر. انقر على كلمة أخرى للترجمة والنطق.';
         addButton.hidden = false;
         requestAnimationFrame(function(){ placeInlineBubble(bubble, card, anchorElement, range); });
         try {
@@ -589,16 +627,11 @@ async function start(){
       } catch (error) {
         if (requestId !== translationRequestId || currentBubble !== bubble) return;
         failed = true;
-        translationButton.textContent = 'تعذرت الترجمة — اضغط لإعادة المحاولة';
-        translationButton.disabled = false;
+        translationButton.textContent = 'تعذرت الترجمة';
         hint.textContent = error && error.message ? error.message : 'تحقق من اتصال الإنترنت ثم حاول مجدداً.';
         addButton.hidden = true;
       }
     }
-    translationButton.addEventListener('click', function(){
-      if (currentTranslation) speakText(requestedText);
-      else if (failed) requestTranslation();
-    });
     requestTranslation();
   }
 
