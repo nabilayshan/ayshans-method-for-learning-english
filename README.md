@@ -1,23 +1,35 @@
 # Ayshan's Method for Learning English
 
-منهج منظم لتعلم الإنجليزية عبر الاستماع والنطق والمحادثة والقراءة والكتابة والقواعد والمفردات العملية، مع أداة قراءة متزامنة: نصوص وحوارات تُقرأ بأصوات أمريكية هادئة، وتُظلَّل كل كلمة لحظة نطقها.
+منصة تدريبية لتعلّم الإنجليزية عبر الاستماع والنطق والقراءة والمفردات. تعرض الصفحة الرئيسية مكتبة الدروس، ولكل درس صفحة مستقلة بمشغّل صوت وتظليل متزامن للكلمات.
 
-A structured, evidence-informed approach to learning English through listening, pronunciation, speaking, reading, writing, grammar, and practical vocabulary — with a synchronized reading tool: texts and dialogues read aloud in calm American voices, each word highlighted as it is spoken.
+## التشغيل
 
-## Lessons / الدروس
+الموقع منشور على Vercel:
+https://ayshans-method-for-learning-english.vercel.app/
 
-1. **Talk Show: Dr. Charles Adams** — *Learning a Language over Eggs and Toast*
-   حوار عن أساليب التعلم: البصري والسمعي والحركي، وأهداف صغيرة منتظمة.
+- `index.html`: الصفحة الرئيسية ومكتبة الدروس.
+- `lesson.html`: صفحة تشغيل الدرس.
+- `lessons.js`: فهرس الدروس ومحتوى النصوص والتوقيتات وعناوين ملفات الصوت.
+- `sw.js`: التخزين المحلي والعمل دون اتصال.
+- `manifest.webmanifest`: إعدادات تثبيت الموقع كتطبيق ويب.
 
-## How to use / طريقة الاستخدام
+## إضافة درس جديد
 
-Enable GitHub Pages for this repository (Settings → Pages → Deploy from
-branch `main`, root folder), then open the published link, press play, and
-follow the highlighted words. You can also open `index.html` from a local
-copy of the repository.
+تُضاف بطاقة الدرس تلقائياً إلى الصفحة الرئيسية بمجرد تسجيله في مصفوفة `window.LESSONS` داخل `lessons.js`. لكل درس جديد:
 
-فعّل GitHub Pages من إعدادات المستودع (Settings → Pages → فرع `main`،
-المجلد الجذر)، ثم افتح الرابط المنشور واضغط تشغيل وتابع الكلمات المظللة.
+1. ارفع ملف الصوت بصيغة MP3 إلى جذر المستودع، مثلاً `lesson3.mp3`.
+2. أضف كائناً جديداً إلى مصفوفة `window.LESSONS` يتضمن `title` و`subtitle` و`audio` و`turns`.
+3. يتضمن كل عنصر في `turns` اسم المتحدث، والنص الإنجليزي، ومدة المقطع بالثواني. استخدم عنواناً نسبياً مثل `./lesson3.mp3` للصوت الموجود في المستودع.
+4. انشر التغييرات على فرع `main`؛ ستظهر بطاقة الدرس في الصفحة الرئيسية، ويُفتح الدرس في صفحة مستقلة.
 
-New lessons are prepared with Muse: send a text in chat, and it is converted
-to voice with word timings and added here as a new lesson.
+رفع ملفي النص والصوت وحدهما لا يكفي لموقع ثابت؛ يجب إضافة بيانات الدرس إلى `lessons.js` حتى يعرف الموقع عنوانه ونصه وملف الصوت المرتبط به.
+
+## العمل دون إنترنت
+
+- تُخزّن ملفات واجهة الموقع وفهرس الدروس محلياً عند أول زيارة.
+- لا تُحمّل ملفات الصوت في الصفحة الرئيسية.
+- عند فتح درس، يُحفظ صوت ذلك الدرس وحده على الجهاز، ويظهر إشعار عند اكتمال الحفظ.
+- بعد اكتمال الحفظ يمكن إعادة تشغيل الصوت والنص دون اتصال، بما في ذلك بعد إغلاق الصفحة وفتحها مجدداً.
+- مسح بيانات المتصفح أو حذف التخزين المحلي قد يحذف الدروس المحفوظة. لذلك افتح كل درس تريد استخدامه دون إنترنت مرة واحدة أثناء الاتصال، وانتظر تأكيد الحفظ.
+
+يتطلب العمل دون اتصال متصفحاً حديثاً واتصال HTTPS. التخزين المحلي خاضع لمساحة الجهاز وسياسة المتصفح، ولا يمكن ضمان الاحتفاظ بالملفات إذا قام النظام أو المستخدم بمسح بيانات الموقع.
