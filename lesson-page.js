@@ -5,6 +5,7 @@ const params = new URLSearchParams(location.search);
 const lessonIndex = Number(params.get('id'));
 const DB_KEY = 'ayshan-practice-v1';
 const TRANSLATION_KEY = 'ayshan-translation-cache-v1';
+const READING_SETTINGS_KEY = 'ayshan-reading-enabled-v1';
 
 function readJSON(key, fallback){
   try { return JSON.parse(localStorage.getItem(key) || ''); } catch (_) { return fallback; }
@@ -61,6 +62,19 @@ async function start(){
   };
   const turnsRoot = $('turns');
   const turnEls = [], wordEls = [], starts = [];
+  const allReadingSettings = readJSON(READING_SETTINGS_KEY, {});
+  const lessonReadingSettings = allReadingSettings[String(lessonIndex)] &&
+    typeof allReadingSettings[String(lessonIndex)] === 'object'
+    ? allReadingSettings[String(lessonIndex)] : {};
+  function isTurnReadingEnabled(turnIndex){
+    return lessonReadingSettings[String(turnIndex)] !== false;
+  }
+  function saveTurnReadingSetting(turnIndex, enabled){
+    lessonReadingSettings[String(turnIndex)] = enabled;
+    allReadingSettings[String(lessonIndex)] = lessonReadingSettings;
+    try { localStorage.setItem(READING_SETTINGS_KEY, JSON.stringify(allReadingSettings)); }
+    catch (_) { setStatus('تعذر حفظ حالة القراءة لهذه الفقرة على الجهاز.'); }
+  }
   let elapsed = 0;
 
   L.turns.forEach(function(turn, turnIndex){
@@ -69,10 +83,52 @@ async function start(){
     const card = document.createElement('div');
     card.className = 'turn';
     card.dataset.speaker = turn.speaker || '';
+
+    const cardHeader = document.createElement('div');
+    cardHeader.className = 'turn-head';
+
     const speaker = document.createElement('div');
     speaker.className = 'speaker';
     speaker.textContent = names[turn.speaker] || turn.speaker || 'Speaker';
-    card.appendChild(speaker);
+
+    const readingToggle = document.createElement('button');
+    readingToggle.type = 'button';
+    readingToggle.className = 'turn-reading-toggle';
+    readingToggle.setAttribute('aria-pressed', String(isTurnReadingEnabled(turnIndex)));
+    readingToggle.setAttribute('aria-label', 'تبديل القراءة الصوتية لهذه الفقرة');
+    readingToggle.title = 'السماح أو منع تشغيل صوت هذه الفقرة عند النقر على كلماتها';
+
+    const readingIndicator = document.createElement('span');
+    readingIndicator.className = 'reading-indicator';
+    readingIndicator.setAttribute('aria-hidden', 'true');
+
+    const readingLabel = document.createElement('span');
+    readingLabel.className = 'reading-label';
+
+    function updateReadingToggle(){
+      const enabled = isTurnReadingEnabled(turnIndex);
+      readingToggle.classList.toggle('is-off', !enabled);
+      readingToggle.setAttribute('aria-pressed', String(enabled));
+      readingLabel.textContent = enabled ? 'القراءة مفعّلة' : 'القراءة متوقفة';
+    }
+    readingToggle.append(readingIndicator, readingLabel);
+    updateReadingToggle();
+    readingToggle.addEventListener('click', function(){
+      const enabled = !isTurnReadingEnabled(turnIndex);
+      saveTurnReadingSetting(turnIndex, enabled);
+      updateReadingToggle();
+      if (!enabled && playing && turnAt(audio.currentTime) === turnIndex) {
+        audio.pause();
+        setStatus('أوقفت القراءة الصوتية لهذه الفقرة.');
+      }
+      if (!enabled && currentBubble && currentBubble.parentElement === card &&
+          'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    });
+
+    cardHeader.append(speaker, readingToggle);
+    card.appendChild(cardHeader);
 
     const words = document.createElement('div');
     words.className = 'words';
@@ -86,12 +142,9 @@ async function start(){
       span.dataset.word = String(wordIndex);
       span.addEventListener('click', function(event){
         if (longPressTriggered) {
-          const suppressClick = Date.now() - longPressAt < 1600;
           longPressTriggered = false;
-          if (suppressClick) {
-            event.preventDefault();
-            return;
-          }
+          event.preventDefault();
+          return;
         }
         const activeSelection = window.getSelection();
         if (activeSelection) activeSelection.removeAllRanges();
@@ -101,6 +154,10 @@ async function start(){
           currentSelection = '';
           currentTranslation = '';
           translationRequestId++;
+        }
+        if (!isTurnReadingEnabled(turnIndex)) {
+          setStatus('القراءة الصوتية متوقفة لهذه الفقرة. شغّل زر القراءة أعلى البطاقة أولاً.');
+          return;
         }
         seekTo(turnIndex, wordIndex);
       });
@@ -113,7 +170,13 @@ async function start(){
     const replay = document.createElement('button');
     replay.className = 'replay';
     replay.textContent = '↻ إعادة هذه الفقرة';
-    replay.addEventListener('click', function(){ seekTo(turnIndex, 0); });
+    replay.addEventListener('click', function(){
+      if (!isTurnReadingEnabled(turnIndex)) {
+        setStatus('القراءة الصوتية متوقفة لهذه الفقرة. شغّل زر القراءة أعلى البطاقة أولاً.');
+        return;
+      }
+      seekTo(turnIndex, 0);
+    });
     card.appendChild(replay);
     turnsRoot.appendChild(card);
     turnEls.push(card);
@@ -555,7 +618,9 @@ async function start(){
 
     const hint = document.createElement('span');
     hint.className = 'translation-hint';
-    hint.textContent = 'بدأ نطق النص الإنجليزي تلقائياً، وجارٍ إظهار معناه.';
+    hint.textContent = selectionSpeechEnabled
+      ? 'بدأ نطق النص الإنجليزي تلقائياً، وجارٍ إظهار معناه.'
+      : 'القراءة الصوتية متوقفة لهذه الفقرة؛ ستظهر الترجمة دون نطق.';
 
     const addButton = document.createElement('button');
     addButton.type = 'button';
@@ -570,17 +635,22 @@ async function start(){
     placeInlineBubble(bubble, card, anchorElement, range);
     const requestId = ++translationRequestId;
     const requestedText = currentSelection;
-    speakText(requestedText);
+    const selectionSpeechEnabled = isTurnReadingEnabled(currentTurnIndex);
+    if (selectionSpeechEnabled) speakText(requestedText);
 
     async function requestTranslation(){
       translationButton.textContent = 'جارٍ ترجمة النص…';
-      hint.textContent = 'تم بدء النطق تلقائياً؛ يتم الاتصال بخدمة الترجمة.';
+      hint.textContent = selectionSpeechEnabled
+        ? 'تم بدء النطق تلقائياً؛ يتم الاتصال بخدمة الترجمة.'
+        : 'النطق متوقف لهذه الفقرة؛ يتم الاتصال بخدمة الترجمة.';
       try {
         const translation = await translateText(requestedText);
         if (requestId !== translationRequestId || currentBubble !== bubble) return;
         currentTranslation = translation;
         translationButton.textContent = translation;
-        hint.textContent = 'المعنى العربي الأشهر. انقر على كلمة أخرى للترجمة والنطق.';
+        hint.textContent = selectionSpeechEnabled
+          ? 'المعنى العربي الأشهر. انقر على كلمة أخرى للترجمة والنطق.'
+          : 'المعنى العربي الأشهر. النطق متوقف لهذه الفقرة.';
         addButton.hidden = false;
         requestAnimationFrame(function(){ placeInlineBubble(bubble, card, anchorElement, range); });
         try {
