@@ -106,7 +106,7 @@ function matchDefinition(sentence, definition){
     if (definition.key === 'pastSimple') {
       const index = match.index || 0;
       const before = sentence.slice(Math.max(0, index - 36), index);
-      if (/\b(?:have|has|haven't|hasn't|hadn't)\s+(?:\w+\s+){0,2}$/i.test(before)) continue;
+      if (/\b(?:have|has|haven't|hasn't|hadn't|you've|we've|they've|i've|it's|he's|she's)\s+(?:\w+\s+){0,2}$/i.test(before)) continue;
     }
     if (definition.key === 'presentContinuous' && /\bgoing\s+to\b/i.test(match[0])) continue;
     return match[0];
