@@ -467,7 +467,7 @@ async function start(){
         clearTimeout(timeout);
       }
       if (!response.ok) throw new Error('خدمة الترجمة أعادت رمز HTTP ' + response.status + '.');
-      if (!data || Number(data.responseStatus) !== 200 || !data.responseData || !data.responseData.translatedText) {
+      if (!data || Number(data.responseStatus) !== 200) {
         if (data && data.quotaFinished) throw new Error('وصلت خدمة الترجمة إلى حد الاستخدام اليومي المجاني. حاول لاحقاً.');
         throw new Error(data && data.responseDetails || 'خدمة الترجمة لم تُرجع نتيجة صالحة.');
       }
