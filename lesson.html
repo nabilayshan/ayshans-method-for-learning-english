@@ -1,104 +1,136 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10232d"><link rel="manifest" href="./manifest.webmanifest">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10232d">
+<meta name="description" content="استمع إلى الدرس الإنجليزي، تابع النص كلمة بكلمة، ترجم العبارات، وتدرّب حتى دون اتصال.">
+<link rel="manifest" href="./manifest.webmanifest">
 <title>الدرس — Ayshan's Method</title>
 <style>
-:root{color-scheme:dark;--bg:#0c1720;--panel:#142530;--text:#eef6f7;--muted:#a7bbc2;--accent:#73d5c2;--yellow:#ffe16b;--red:#ff6868}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.7}
-.top{padding:13px 16px;border-bottom:1px solid #ffffff18;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0c1720ed;position:sticky;top:0;z-index:5}
+:root{color-scheme:dark;--bg:#0c1720;--panel:#142530;--panel2:#1a303c;--text:#eef6f7;--muted:#a7bbc2;--accent:#73d5c2;--yellow:#ffe16b;--red:#ff6868;--line:#ffffff18}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.7}
+.top{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0c1720ed;position:sticky;top:0;z-index:5}
 a{color:var(--accent);text-decoration:none;font-weight:700}.brand{font-size:12px;color:var(--muted)}
-main{max-width:850px;margin:auto;padding:18px 16px 40px}.heading{text-align:center;padding:14px 0 18px}.heading h1{font-size:23px;margin:0 0 5px}.heading p{margin:0;color:var(--muted);font-size:14px}
+main{max-width:850px;margin:auto;padding:18px 16px 40px}
+.heading{text-align:center;padding:14px 0 18px}.heading h1{font-size:23px;margin:0 0 5px}.heading p{margin:0;color:var(--muted);font-size:14px}
 #offline{font-size:12px;color:var(--muted);margin:0 auto 12px;text-align:center}
-#controls{position:sticky;top:54px;background:#10202bf2;backdrop-filter:blur(8px);padding:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;border:1px solid #ffffff18;border-radius:14px;z-index:4}
-button{font:700 13px system-ui,Tahoma;color:var(--text);background:#203847;border:1px solid #86dcf444;border-radius:10px;padding:9px 12px;cursor:pointer}button:disabled{opacity:.55}#play{background:#236c72;font-size:15px;padding:9px 19px}#save{border-color:#73d5c288;color:var(--accent)}label{font-size:12px;color:var(--muted)}select,input[type=range]{accent-color:var(--accent)}
+#audio-box{background:#132630;border:1px solid #73d5c255;border-radius:15px;padding:12px;margin:0 0 10px}
+#audio-player{display:block;width:100%;min-height:42px;accent-color:var(--accent)}
+#player-hint{color:var(--muted);font-size:12px;margin:5px 2px 0}
+#controls{position:sticky;top:54px;background:#10202bf2;backdrop-filter:blur(8px);padding:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;border:1px solid var(--line);border-radius:14px;z-index:4}
+button{font:700 13px system-ui,Tahoma;color:var(--text);background:#203847;border:1px solid #86dcf444;border-radius:10px;padding:9px 12px;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+#play{background:#236c72;font-size:15px;padding:9px 19px}
+#save{border-color:#73d5c288;color:var(--accent)}
+label{font-size:12px;color:var(--muted)}
+select,input[type=range]{accent-color:var(--accent)}
+select{background:#203847;color:var(--text);border:1px solid #86dcf444;border-radius:8px;padding:6px}
+#status{font-size:12px;color:var(--muted);min-width:100px;text-align:center}
 .lesson-title{text-align:center;margin:22px 0 2px;font-size:18px}.lesson-sub{text-align:center;color:var(--muted);font-size:13px;margin:0 0 16px}
-.turn{background:var(--panel);border:1px solid #ffffff14;border-radius:14px;padding:12px 15px;margin:10px 0}.turn.active{border-color:#ffe16b88}.speaker{font-size:12px;font-weight:800;color:#9fe3f7;margin-bottom:4px}.turn[data-speaker="Adams"] .speaker,.turn[data-speaker="Speaker 2"] .speaker{color:#ffbf73}
-.words{direction:ltr;text-align:left;font-size:18px;line-height:1.95}.w{border-radius:5px;padding:0 2px;cursor:pointer}.w.read{color:#7895a5}.w.now{background:var(--yellow);color:#111;font-weight:700}body.red .w.now{background:var(--red);color:#fff}.replay{font-size:11px;padding:4px 9px;margin-top:6px}
-#status{font-size:12px;color:var(--muted);min-width:100px;text-align:center}footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
-</style></head>
+.turn{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 15px;margin:10px 0}
+.turn.active{border-color:#ffe16b88}
+.speaker{font-size:12px;font-weight:800;color:#9fe3f7;margin-bottom:4px}
+.turn[data-speaker="Adams"] .speaker,.turn[data-speaker="Speaker 2"] .speaker{color:#ffbf73}
+.words{direction:ltr;text-align:left;font-size:18px;line-height:1.95;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+.w{border-radius:5px;padding:0 2px;cursor:pointer;user-select:text;-webkit-user-select:text}
+.w.read{color:#7895a5}.w.now{background:var(--yellow);color:#111;font-weight:700}
+body.red .w.now{background:var(--red);color:#fff}
+.replay{font-size:11px;padding:4px 9px;margin-top:6px}
+#selection-action{position:sticky;bottom:8px;z-index:7;background:#25434b;border:1px solid #73d5c2;border-radius:12px;padding:9px;margin:12px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#selection-action span{font-size:12px;color:var(--text);overflow:hidden;text-overflow:ellipsis}
+#selection-panel,#practice-panel{background:var(--panel);border:1px solid #73d5c266;border-radius:15px;padding:14px;margin:14px 0}
+#selection-panel h2,#practice-panel h2{font-size:17px;margin:0 0 7px}
+#selection-text{direction:ltr;text-align:left;white-space:pre-wrap;background:#0d1b23;border-radius:9px;padding:10px;margin:8px 0}
+.translation-label{font-size:12px;color:var(--muted);margin:8px 0 2px}
+#translation-text{margin:0;min-height:28px}
+#translation-error{font-size:11px;color:#ffb9a8}
+.action-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#add-selection{background:#236c72;border-color:#73d5c2}
+#collect-mode.selected{background:#765b2c;border-color:#ffe16b}
+#selection-help,.empty-note{font-size:12px;color:var(--muted);margin:5px 0}
+#practice-panel .panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#selected-count{background:#203847;border-radius:99px;min-width:28px;text-align:center;padding:2px 8px;font-size:12px}
+.selected-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0d1b23;border-radius:9px;padding:7px 9px;margin:7px 0}
+.selected-item span{direction:ltr;text-align:left;overflow-wrap:anywhere;font-size:13px;flex:1}
+.remove-item{font-size:11px;padding:4px 7px}
+#open-practice{background:#236c72;border-color:#73d5c2;flex:1}
+#clear-selected{font-size:11px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+[hidden]{display:none!important}
+@media(max-width:520px){main{padding:12px 11px 32px}.heading h1{font-size:21px}#controls{top:48px}.words{font-size:17px}#selection-action{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
 <body>
 <div class="top"><a href="./index.html">← مكتبة الدروس</a><span class="brand">AYSHAN'S METHOD</span></div>
 <main>
-<div class="heading"><h1 id="page-title">جارٍ تحميل الدرس…</h1><p id="page-sub"></p></div>
-<div id="offline">جارٍ التحقق من حالة الاتصال والتخزين…</div>
-<div id="controls">
-<button id="prev" title="المقطع السابق">⏮ السابق</button><button id="play">▶ تشغيل</button><button id="stop">⏹ إيقاف</button><button id="next" title="المقطع التالي">التالي ⏭</button>
-<button id="save">حفظ الدرس دون إنترنت</button><span id="status"></span>
-<label>السرعة <input id="rate" type="range" min="0.7" max="1.1" step="0.05" value="1"></label>
-<label>التظليل <select id="color"><option value="yellow">أصفر</option><option value="red">أحمر</option></select></label>
-</div>
-<div class="lesson-title" id="ltitle"></div><p class="lesson-sub" id="lsub"></p><div id="turns"></div>
+  <div class="heading"><h1 id="page-title">جارٍ تحميل الدرس…</h1><p id="page-sub"></p></div>
+  <div id="offline">جارٍ التحقق من حالة الاتصال والتخزين…</div>
+
+  <section id="audio-box" aria-label="مشغل الدرس الصوتي">
+    <audio id="audio-player" controls preload="metadata" playsinline></audio>
+    <p id="player-hint">يظهر مشغل الصوت فور فتح الدرس. تُحمّل بيانات التشغيل الأولية فقط قبل بدء الاستماع.</p>
+  </section>
+
+  <div id="controls">
+    <button id="prev" title="الفقرة السابقة">⏮ السابقة</button>
+    <button id="play">▶ تشغيل</button>
+    <button id="stop">⏹ إيقاف</button>
+    <button id="next" title="الفقرة التالية">التالية ⏭</button>
+    <button id="save">حفظ الصوت كاملاً دون إنترنت</button>
+    <label>طريقة الاستماع
+      <select id="reading-mode">
+        <option value="full">قراءة النص كاملاً دون توقف</option>
+        <option value="paragraph">فقرة واحدة ثم توقف</option>
+      </select>
+    </label>
+    <label>السرعة <input id="rate" type="range" min="0.7" max="1.1" step="0.05" value="1"></label>
+    <label>التظليل
+      <select id="color"><option value="yellow">أصفر</option><option value="red">أحمر</option></select>
+    </label>
+    <button id="collect-mode">اختيار الكلمات بالنقر</button>
+    <span id="status" aria-live="polite"></span>
+  </div>
+
+  <div id="selection-action" hidden>
+    <span id="selection-preview"></span>
+    <button id="translate-selection">ترجمة وإضافة النص المحدد</button>
+  </div>
+
+  <section id="selection-panel" hidden>
+    <h2>الكلمة أو الجملة المحددة</h2>
+    <div id="selection-text"></div>
+    <div class="translation-label">الترجمة العربية</div>
+    <p id="translation-text" aria-live="polite">—</p>
+    <p id="translation-error"></p>
+    <div class="action-row">
+      <button id="speak-selection">🔊 استمع إلى النطق</button>
+      <button id="add-selection">إضافة إلى التدريب والاختبار</button>
+      <button id="retry-translation">إعادة الترجمة</button>
+      <button id="close-selection">إغلاق</button>
+    </div>
+  </section>
+
+  <h2 class="lesson-title" id="ltitle"></h2>
+  <p class="lesson-sub" id="lsub"></p>
+  <div id="turns"></div>
+
+  <section id="practice-panel">
+    <div class="panel-head">
+      <h2>التدريب والاختبار</h2>
+      <span id="selected-count">0</span>
+    </div>
+    <p id="selection-help">اضغط مطولاً على كلمة أو جملة لعرض ترجمتها ونطقها ثم أضفها إلى التدريب. ويمكنك تحديد عدة كلمات أو جملة كاملة بالسحب.</p>
+    <div id="selected-list"></div>
+    <div class="action-row">
+      <button id="open-practice">فتح اختبار الأزمنة من النص الكامل</button>
+      <button id="clear-selected">مسح العناصر المحددة</button>
+    </div>
+  </section>
 </main>
-<footer>يُحفظ صوت هذا الدرس فقط على جهازك عند طلب الحفظ، ولا تُحمّل أصوات بقية الدروس تلقائياً.</footer>
+<footer>يبدأ الصوت بالتدفق عند التشغيل دون انتظار تنزيل الملف كاملاً. استخدم زر الحفظ لتنزيل الصوت الكامل مرة واحدة كي يعمل لاحقاً دون اتصال.</footer>
 <script src="./lessons.js"></script>
-<script>
-const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),lessonIndex=Number(params.get('id'));
-function fail(message){$('page-title').textContent='تعذر فتح الدرس';$('page-sub').textContent=message;}
-async function start(){
- if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
- if(!Array.isArray(window.LESSONS)||!Number.isInteger(lessonIndex)||lessonIndex<0||lessonIndex>=window.LESSONS.length){fail('رابط الدرس غير صحيح. ارجع إلى مكتبة الدروس واختر موضوعاً.');return;}
- const L=window.LESSONS[lessonIndex];if(!Array.isArray(L.turns)||!L.audio){fail('بيانات هذا الدرس غير مكتملة.');return;}
- $('page-title').textContent=L.title;$('page-sub').textContent=L.subtitle||'';document.title=L.title+' — Ayshan\'s Method';
- $('ltitle').textContent=L.title;$('lsub').textContent=L.subtitle||'';
- const names={Host:'Talk Show Host — المذيعة',Adams:'Dr. Adams — الدكتور آدامز','Speaker 1':'Speaker 1 — المتحدث الأول','Speaker 2':'Speaker 2 — المتحدث الثاني'};
- const turnEls=[],wordEls=[],starts=[];let acc=0;
- L.turns.forEach((t,ti)=>{
-  starts.push(acc);acc+=Number(t.duration)||0;
-  const d=document.createElement('div');d.className='turn';d.dataset.speaker=t.speaker;
-  const sp=document.createElement('div');sp.className='speaker';sp.textContent=names[t.speaker]||t.speaker;d.appendChild(sp);
-  const w=document.createElement('div');w.className='words';wordEls.push([]);
-  t.text.split(/\s+/).forEach((word,wi)=>{const el=document.createElement('span');el.className='w';el.textContent=word;el.onclick=()=>seekTo(ti,wi);w.append(el,document.createTextNode(' '));wordEls[ti].push(el);});
-  d.appendChild(w);const r=document.createElement('button');r.className='replay';r.textContent='↻ إعادة هذا المقطع';r.onclick=()=>seekTo(ti,0);d.appendChild(r);
-  $('turns').appendChild(d);turnEls.push(d);
- });
- const audio=new Audio();audio.preload='metadata';
- const remoteUrl=new URL(L.audio,document.baseURI).href;
- // Try the matching audio file deployed beside this page first; fall back to its original URL.
- const audioName=new URL(remoteUrl).pathname.split('/').pop();
- const localUrl=new URL('./'+audioName,document.baseURI).href;
- const audioSources=localUrl!==remoteUrl?[localUrl,remoteUrl]:[remoteUrl];
- let sourceIndex=0,playing=false,raf=null,lastMark='';
- function loadSource(i){sourceIndex=i;audio.src=audioSources[i];audio.load();}
- loadSource(0);
- function wordTime(ti,wi){const words=L.turns[ti].text.split(/\s+/),total=words.reduce((a,w)=>a+w.length+1,0);return starts[ti]+(Number(L.turns[ti].duration)||0)*words.slice(0,wi).reduce((a,w)=>a+w.length+1,0)/total;}
- function markAt(time){
-  let ti=L.turns.length-1;for(let i=0;i<L.turns.length;i++){if(time<starts[i]+(Number(L.turns[i].duration)||0)){ti=i;break;}}
-  const t=L.turns[ti],words=t.text.split(/\s+/),total=words.reduce((a,w)=>a+w.length+1,0),frac=Math.max(0,Math.min(1,(time-starts[ti])/(Number(t.duration)||1)));
-  let a=0,wi=words.length-1;for(let i=0;i<words.length;i++){a+=(words[i].length+1)/total;if(frac<=a){wi=i;break;}}
-  const key=ti+':'+wi;if(key===lastMark)return;lastMark=key;
-  wordEls.forEach((ws,i)=>ws.forEach((el,j)=>el.className='w'+(i<ti||(i===ti&&j<wi)?' read':i===ti&&j===wi?' now':'')));
-  turnEls.forEach((el,i)=>el.classList.toggle('active',i===ti));$('status').textContent='المقطع '+(ti+1)+' / '+L.turns.length;
-  const el=wordEls[ti][wi];if(el)el.scrollIntoView({block:'center',behavior:'smooth'});
- }
- function tick(){markAt(audio.currentTime);if(playing)raf=requestAnimationFrame(tick);}
- function startPlay(){audio.playbackRate=+$('rate').value;const p=audio.play();if(p)p.then(()=>{playing=true;$('play').textContent='⏸ إيقاف مؤقت';cancelAnimationFrame(raf);tick();}).catch(e=>{$('status').textContent='تعذر التشغيل: '+e.message;});}
- function seekTo(ti,wi){audio.currentTime=wordTime(ti,wi);lastMark='';markAt(audio.currentTime);startPlay();}
- audio.onended=()=>{playing=false;$('play').textContent='▶ تشغيل من البداية';};
- audio.onerror=()=>{if(sourceIndex<audioSources.length-1){$('status').textContent='تجربة عنوان الصوت البديل…';loadSource(sourceIndex+1);}else{$('status').textContent='تعذر تحميل الصوت. تحقق من الاتصال أو احفظه أولاً.';}};
- $('play').onclick=()=>{if(playing){audio.pause();playing=false;$('play').textContent='▶ متابعة';}else{if(audio.ended)audio.currentTime=0;startPlay();}};
- $('stop').onclick=()=>{audio.pause();audio.currentTime=0;playing=false;lastMark='';$('play').textContent='▶ تشغيل';$('status').textContent='';wordEls.forEach(ws=>ws.forEach(el=>el.className='w'));turnEls.forEach(el=>el.classList.remove('active'));};
- function curTurn(){const ti=starts.findIndex((s,i)=>audio.currentTime<s+(Number(L.turns[i].duration)||0));return ti<0?L.turns.length-1:ti;}
- $('next').onclick=()=>seekTo(Math.min(curTurn()+1,L.turns.length-1),0);$('prev').onclick=()=>seekTo(Math.max(curTurn()-1,0),0);
- $('rate').oninput=e=>audio.playbackRate=+e.target.value;$('color').onchange=e=>document.body.classList.toggle('red',e.target.value==='red');
- const cacheKey=audioSources[0];
- async function refreshOffline(){
-  let cached=false;try{cached=!!(window.caches&&await caches.match(cacheKey));}catch(_){}
-  $('offline').textContent=!navigator.onLine?(cached?'أنت دون اتصال — الصوت محفوظ ويمكن تشغيله.':'أنت دون اتصال — هذا الصوت غير محفوظ على الجهاز.'):(cached?'الصوت محفوظ على هذا الجهاز للاستماع دون إنترنت.':'متصل — يمكنك حفظ الصوت للاستماع دون إنترنت.');
- }
- async function saveOffline(){
-  const btn=$('save');btn.disabled=true;btn.textContent='جارٍ حفظ الصوت…';$('offline').textContent='يُحمّل ملف الصوت لهذا الدرس ويحفظه على الجهاز. اترك الصفحة مفتوحة حتى يكتمل.';
-  try{
-   const reg=await navigator.serviceWorker.ready,worker=navigator.serviceWorker.controller||reg.active;if(!worker)throw Error('خدمة التخزين غير جاهزة. أعد تحميل الصفحة ثم حاول مجدداً.');
-   await new Promise((resolve,reject)=>{const ch=new MessageChannel(),timer=setTimeout(()=>reject(Error('انتهت مهلة الحفظ؛ تحقق من الاتصال وحاول مجدداً.')),180000);ch.port1.onmessage=e=>{clearTimeout(timer);e.data&&e.data.ok?resolve():reject(Error(e.data?.error||'فشل حفظ الملف.'));};worker.postMessage({type:'CACHE_AUDIO',url:cacheKey},[ch.port2]);});
-   btn.textContent='✓ محفوظ دون إنترنت';$('offline').textContent='تم حفظ الصوت على هذا الجهاز. يمكنك إعادة تشغيله دون اتصال.';
-  }catch(e){btn.textContent='إعادة محاولة الحفظ';$('offline').textContent=e.message;}
-  finally{btn.disabled=false;}
- }
- $('save').onclick=saveOffline;addEventListener('online',refreshOffline);addEventListener('offline',refreshOffline);refreshOffline();
- // Cache only the audio belonging to the lesson currently opened. No audio is downloaded on the home page.
- if(navigator.onLine) caches.match(cacheKey).then(cached=>{if(!cached)saveOffline();else refreshOffline();}).catch(()=>{});
-}
-start().catch(e=>fail(e.message));
-</script></body></html>
+<script src="./lesson-page.js" defer></script>
+</body>
+</html>
