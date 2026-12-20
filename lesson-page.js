@@ -1,0 +1,594 @@
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const lessonIndex = Number(params.get('id'));
+const DB_KEY = 'ayshan-practice-v1';
+const TRANSLATION_KEY = 'ayshan-translation-cache-v1';
+
+function readJSON(key, fallback){
+  try { return JSON.parse(localStorage.getItem(key) || ''); } catch (_) { return fallback; }
+}
+function readDB(){ return readJSON(DB_KEY, {}); }
+function writeDB(db){
+  try { localStorage.setItem(DB_KEY, JSON.stringify(db)); return true; } catch (_) { return false; }
+}
+function getLessonRecord(){
+  const db = readDB();
+  return db[String(lessonIndex)] || {items:[], writing:{}, tenses:{}};
+}
+function updateLessonRecord(mutator){
+  const db = readDB();
+  const record = db[String(lessonIndex)] || {items:[], writing:{}, tenses:{}};
+  if (!Array.isArray(record.items)) record.items = [];
+  if (!record.writing) record.writing = {};
+  if (!record.tenses) record.tenses = {};
+  mutator(record);
+  db[String(lessonIndex)] = record;
+  if (!writeDB(db)) setStatus('تعذر حفظ التغييرات. مساحة التخزين في المتصفح قد تكون ممتلئة.');
+  renderSelectedItems();
+}
+function setStatus(message){ $('status').textContent = message || ''; }
+function fail(message){
+  $('page-title').textContent = 'تعذر فتح الدرس';
+  $('page-sub').textContent = message;
+}
+
+async function start(){
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(function(){});
+  }
+  if (!Array.isArray(window.LESSONS) || !Number.isInteger(lessonIndex) || lessonIndex < 0 || lessonIndex >= window.LESSONS.length) {
+    fail('رابط الدرس غير صحيح. ارجع إلى مكتبة الدروس واختر موضوعاً.');
+    return;
+  }
+  const L = window.LESSONS[lessonIndex];
+  if (!Array.isArray(L.turns) || !L.audio) {
+    fail('بيانات هذا الدرس غير مكتملة.');
+    return;
+  }
+
+  $('page-title').textContent = L.title;
+  $('page-sub').textContent = L.subtitle || '';
+  document.title = L.title + ' — Ayshan\'s Method';
+  $('ltitle').textContent = L.title;
+  $('lsub').textContent = L.subtitle || '';
+
+  const names = {
+    Host:'Talk Show Host — المذيعة',
+    Adams:'Dr. Adams — الدكتور آدامز',
+    'Speaker 1':'Speaker 1 — المتحدث الأول',
+    'Speaker 2':'Speaker 2 — المتحدث الثاني'
+  };
+  const turnsRoot = $('turns');
+  const turnEls = [], wordEls = [], starts = [];
+  let elapsed = 0;
+
+  L.turns.forEach(function(turn, turnIndex){
+    starts.push(elapsed);
+    elapsed += Number(turn.duration) || 0;
+    const card = document.createElement('div');
+    card.className = 'turn';
+    card.dataset.speaker = turn.speaker || '';
+    const speaker = document.createElement('div');
+    speaker.className = 'speaker';
+    speaker.textContent = names[turn.speaker] || turn.speaker || 'Speaker';
+    card.appendChild(speaker);
+
+    const words = document.createElement('div');
+    words.className = 'words';
+    const wordList = String(turn.text || '').trim().split(/\s+/);
+    wordEls.push([]);
+    wordList.forEach(function(word, wordIndex){
+      const span = document.createElement('span');
+      span.className = 'w';
+      span.textContent = word;
+      span.dataset.turn = String(turnIndex);
+      span.dataset.word = String(wordIndex);
+      span.addEventListener('click', function(event){
+        if (longPressTriggered && Date.now() - longPressAt < 1600) {
+          event.preventDefault();
+          longPressTriggered = false;
+          return;
+        }
+        if (selectionMode) {
+          addTrainingItem(word, '', turnIndex);
+          return;
+        }
+        seekTo(turnIndex, wordIndex);
+      });
+      words.appendChild(span);
+      if (wordIndex < wordList.length - 1) words.appendChild(document.createTextNode(' '));
+      wordEls[turnIndex].push(span);
+    });
+    card.appendChild(words);
+
+    const replay = document.createElement('button');
+    replay.className = 'replay';
+    replay.textContent = '↻ إعادة هذه الفقرة';
+    replay.addEventListener('click', function(){ seekTo(turnIndex, 0); });
+    card.appendChild(replay);
+    turnsRoot.appendChild(card);
+    turnEls.push(card);
+  });
+
+  const audio = $('audio-player');
+  audio.preload = 'metadata';
+  audio.playsInline = true;
+  audio.playbackRate = Number($('rate').value) || 1;
+
+  const remoteUrl = new URL(L.audio, document.baseURI).href;
+  const audioName = new URL(remoteUrl).pathname.split('/').pop();
+  const localUrl = new URL('./' + audioName, document.baseURI).href;
+  const audioSources = localUrl !== remoteUrl ? [localUrl, remoteUrl] : [remoteUrl];
+  let sourceIndex = 0;
+  let playing = false;
+  let raf = null;
+  let lastMark = '';
+  let paragraphStopIndex = null;
+  let completedParagraph = null;
+
+  function loadSource(index){
+    sourceIndex = index;
+    audio.src = audioSources[index];
+    audio.load();
+  }
+  loadSource(0);
+
+  function turnAt(time){
+    for (let i = 0; i < L.turns.length; i++) {
+      const end = starts[i] + (Number(L.turns[i].duration) || 0);
+      if (time < end || i === L.turns.length - 1) return i;
+    }
+    return L.turns.length - 1;
+  }
+  function wordTime(turnIndex, wordIndex){
+    const words = String(L.turns[turnIndex].text || '').trim().split(/\s+/);
+    const total = words.reduce(function(sum, word){ return sum + word.length + 1; }, 0) || 1;
+    const before = words.slice(0, wordIndex).reduce(function(sum, word){ return sum + word.length + 1; }, 0);
+    return starts[turnIndex] + (Number(L.turns[turnIndex].duration) || 0) * before / total;
+  }
+  function markAt(time){
+    const turnIndex = turnAt(time);
+    const turn = L.turns[turnIndex];
+    const words = String(turn.text || '').trim().split(/\s+/);
+    const total = words.reduce(function(sum, word){ return sum + word.length + 1; }, 0) || 1;
+    const duration = Number(turn.duration) || 1;
+    const fraction = Math.max(0, Math.min(1, (time - starts[turnIndex]) / duration));
+    let passed = 0;
+    let wordIndex = words.length - 1;
+    for (let i = 0; i < words.length; i++) {
+      passed += (words[i].length + 1) / total;
+      if (fraction <= passed) { wordIndex = i; break; }
+    }
+    const key = turnIndex + ':' + wordIndex;
+    if (key === lastMark) return;
+    lastMark = key;
+    wordEls.forEach(function(list, i){
+      list.forEach(function(el, j){
+        el.className = 'w' + (i < turnIndex || (i === turnIndex && j < wordIndex) ? ' read' : (i === turnIndex && j === wordIndex ? ' now' : ''));
+      });
+    });
+    turnEls.forEach(function(el, i){ el.classList.toggle('active', i === turnIndex); });
+    $('status').textContent = 'الفقرة ' + (turnIndex + 1) + ' / ' + L.turns.length;
+    const activeWord = wordEls[turnIndex] && wordEls[turnIndex][wordIndex];
+    if (activeWord) activeWord.scrollIntoView({block:'center', behavior:'smooth'});
+  }
+  function animationTick(){
+    markAt(audio.currentTime);
+    if (playing) raf = requestAnimationFrame(animationTick);
+  }
+  function playAudio(){
+    if (completedParagraph !== null && $('reading-mode').value === 'paragraph') {
+      audio.currentTime = starts[completedParagraph];
+      completedParagraph = null;
+    }
+    if ($('reading-mode').value === 'paragraph' && paragraphStopIndex === null) {
+      paragraphStopIndex = turnAt(audio.currentTime);
+    }
+    audio.playbackRate = Number($('rate').value) || 1;
+    const result = audio.play();
+    if (result && typeof result.catch === 'function') {
+      result.catch(function(error){ setStatus('تعذر بدء التشغيل: ' + (error.message || 'تحقق من اتصالك بالصوت.')); });
+    }
+  }
+  function seekTo(turnIndex, wordIndex){
+    const ti = Math.max(0, Math.min(turnIndex, L.turns.length - 1));
+    audio.currentTime = wordTime(ti, Math.max(0, wordIndex || 0));
+    paragraphStopIndex = ti;
+    completedParagraph = null;
+    lastMark = '';
+    markAt(audio.currentTime);
+    playAudio();
+  }
+
+  audio.addEventListener('play', function(){
+    playing = true;
+    $('play').textContent = '⏸ إيقاف مؤقت';
+    cancelAnimationFrame(raf);
+    animationTick();
+  });
+  audio.addEventListener('pause', function(){
+    playing = false;
+    cancelAnimationFrame(raf);
+    if (!audio.ended) $('play').textContent = '▶ متابعة';
+  });
+  audio.addEventListener('timeupdate', function(){
+    markAt(audio.currentTime);
+    if (playing && $('reading-mode').value === 'paragraph' && paragraphStopIndex !== null) {
+      const end = starts[paragraphStopIndex] + (Number(L.turns[paragraphStopIndex].duration) || 0);
+      if (audio.currentTime >= end) {
+        audio.pause();
+        audio.currentTime = Math.max(starts[paragraphStopIndex], end - 0.04);
+        completedParagraph = paragraphStopIndex;
+        markAt(audio.currentTime);
+        $('play').textContent = '▶ إعادة الفقرة';
+        setStatus('انتهت الفقرة المحددة. اختر الفقرة التالية أو أعد تشغيلها.');
+      }
+    }
+  });
+  audio.addEventListener('ended', function(){
+    playing = false;
+    completedParagraph = null;
+    $('play').textContent = '▶ تشغيل من البداية';
+  });
+  audio.addEventListener('loadstart', function(){ $('player-hint').textContent = 'يتم تجهيز بيانات التشغيل الأولية؛ لا يلزم تنزيل الملف كاملاً قبل الاستماع.'; });
+  audio.addEventListener('loadedmetadata', function(){
+    $('player-hint').textContent = 'الصوت جاهز. يمكنك بدء الاستماع، وسيجري تحميل البيانات تدريجياً أثناء التشغيل.';
+    refreshOffline();
+  });
+  audio.addEventListener('canplay', function(){ $('player-hint').textContent = 'يمكنك التشغيل الآن.'; });
+  audio.addEventListener('error', function(){
+    if (sourceIndex < audioSources.length - 1) {
+      $('player-hint').textContent = 'تعذر المصدر الأول؛ تتم تجربة عنوان الصوت البديل…';
+      loadSource(sourceIndex + 1);
+    } else {
+      $('player-hint').textContent = 'تعذر الوصول إلى الصوت. تحقق من الاتصال أو استخدم خيار حفظه دون إنترنت.';
+    }
+  });
+
+  $('play').addEventListener('click', function(){
+    if (!audio.paused) audio.pause();
+    else {
+      if (audio.ended) audio.currentTime = 0;
+      playAudio();
+    }
+  });
+  $('stop').addEventListener('click', function(){
+    audio.pause();
+    audio.currentTime = 0;
+    playing = false;
+    paragraphStopIndex = null;
+    completedParagraph = null;
+    lastMark = '';
+    $('play').textContent = '▶ تشغيل';
+    setStatus('');
+    wordEls.forEach(function(list){ list.forEach(function(el){ el.className = 'w'; }); });
+    turnEls.forEach(function(el){ el.classList.remove('active'); });
+  });
+  $('next').addEventListener('click', function(){ seekTo(Math.min(turnAt(audio.currentTime) + 1, L.turns.length - 1), 0); });
+  $('prev').addEventListener('click', function(){ seekTo(Math.max(turnAt(audio.currentTime) - 1, 0), 0); });
+  $('rate').addEventListener('input', function(event){ audio.playbackRate = Number(event.target.value); });
+  $('color').addEventListener('change', function(event){ document.body.classList.toggle('red', event.target.value === 'red'); });
+  $('reading-mode').addEventListener('change', function(){
+    paragraphStopIndex = null;
+    completedParagraph = null;
+    setStatus($('reading-mode').value === 'full' ? 'سيستمر الصوت عبر جميع الفقرات تلقائياً.' : 'سيتوقف الصوت عند نهاية الفقرة الحالية.');
+  });
+
+  const cacheKey = audioSources[0];
+  async function refreshOffline(){
+    let cached = false;
+    try {
+      if (window.caches) {
+        for (const source of audioSources) {
+          if (await caches.match(source)) { cached = true; break; }
+        }
+      }
+    } catch (_) {}
+    if (!navigator.onLine) {
+      $('offline').textContent = cached ? 'أنت دون اتصال — ملف الصوت محفوظ ويمكن تشغيله.' : 'أنت دون اتصال — النص والتدريب متاحان، لكن الصوت لم يُحفظ بعد.';
+    } else {
+      $('offline').textContent = cached ? 'الصوت محفوظ على هذا الجهاز للاستماع دون إنترنت.' : 'متصل — يبدأ الصوت بالتدفق عند التشغيل. احفظه كاملاً فقط إذا أردت الاستماع دون إنترنت.';
+    }
+  }
+  async function saveOffline(){
+    const button = $('save');
+    button.disabled = true;
+    button.textContent = 'جارٍ حفظ الصوت…';
+    $('offline').textContent = 'يُنزّل ملف الصوت الكامل لهذا الدرس ويحفظه محلياً. اترك الصفحة مفتوحة حتى يكتمل.';
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const worker = navigator.serviceWorker.controller || registration.active || registration.waiting;
+      if (!worker) throw new Error('خدمة التخزين غير جاهزة. أعد تحميل الصفحة ثم حاول مجدداً.');
+      await new Promise(function(resolve, reject){
+        const channel = new MessageChannel();
+        const timer = setTimeout(function(){ reject(new Error('انتهت مهلة الحفظ؛ تحقق من الاتصال وحاول مجدداً.')); }, 300000);
+        channel.port1.onmessage = function(event){
+          clearTimeout(timer);
+          if (event.data && event.data.ok) resolve();
+          else reject(new Error(event.data && event.data.error || 'فشل حفظ الملف.'));
+        };
+        worker.postMessage({type:'CACHE_AUDIO', url:cacheKey}, [channel.port2]);
+      });
+      button.textContent = '✓ محفوظ دون إنترنت';
+      $('offline').textContent = 'تم حفظ الصوت الكامل على هذا الجهاز. يمكنك تشغيله بعد إغلاق الصفحة ودون اتصال.';
+    } catch (error) {
+      button.textContent = 'إعادة محاولة حفظ الصوت';
+      $('offline').textContent = error.message || 'تعذر حفظ الصوت.';
+    } finally {
+      button.disabled = false;
+      refreshOffline();
+    }
+  }
+  $('save').addEventListener('click', saveOffline);
+  addEventListener('online', refreshOffline);
+  addEventListener('offline', refreshOffline);
+  refreshOffline();
+
+  // Long-press a word to pause the lesson and open its translation and pronunciation.
+  let pressTimer = null;
+  let longPressTriggered = false;
+  let longPressAt = 0;
+  let pressStart = null;
+  let currentSelection = '';
+  let currentTurnIndex = 0;
+  let currentTranslation = '';
+  let selectionMode = false;
+
+  function selectionIsInsideLesson(selection){
+    return !!(selection && !selection.isCollapsed && turnsRoot.contains(selection.anchorNode) && turnsRoot.contains(selection.focusNode));
+  }
+  function getCurrentText(target){
+    const selection = window.getSelection();
+    if (selectionIsInsideLesson(selection) && selection.toString().trim()) return selection.toString().trim();
+    return target.textContent.trim();
+  }
+  function openSelection(text, turnIndex){
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    currentSelection = clean.slice(0, 500);
+    currentTurnIndex = Number.isInteger(turnIndex) ? turnIndex : 0;
+    currentTranslation = '';
+    audio.pause();
+    playing = false;
+    $('selection-text').textContent = currentSelection;
+    $('translation-text').textContent = 'جارٍ البحث عن الترجمة…';
+    $('translation-panel').hidden = false;
+    $('translation-panel').scrollIntoView({block:'nearest', behavior:'smooth'});
+    translateText(currentSelection).then(function(translation){
+      currentTranslation = translation;
+      $('translation-text').textContent = translation;
+      updateStoredTranslation(currentSelection, translation);
+    }).catch(function(error){
+      $('translation-text').textContent = 'تعذر جلب الترجمة الآن. يمكنك المحاولة مجدداً عند الاتصال بالإنترنت.';
+      $('translation-error').textContent = error.message || '';
+    });
+  }
+  function translationCache(){ return readJSON(TRANSLATION_KEY, {}); }
+  function saveTranslationCache(cache){
+    try { localStorage.setItem(TRANSLATION_KEY, JSON.stringify(cache)); } catch (_) {}
+  }
+  function translationKey(text){ return text.toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function splitForTranslation(text){
+    const tokens = text.split(/\s+/);
+    const chunks = [];
+    let current = '';
+    tokens.forEach(function(token){
+      const candidate = current ? current + ' ' + token : token;
+      if (new TextEncoder().encode(candidate).length > 450 && current) {
+        chunks.push(current);
+        current = token;
+      } else current = candidate;
+    });
+    if (current) chunks.push(current);
+    return chunks;
+  }
+  async function translateText(text){
+    const key = translationKey(text);
+    const cached = translationCache();
+    if (cached[key]) return cached[key];
+    const chunks = splitForTranslation(text);
+    const translated = [];
+    for (const chunk of chunks) {
+      const query = new URLSearchParams();
+      query.set('q', chunk);
+      query.set('langpair', 'en|ar');
+      const controller = new AbortController();
+      const timeout = setTimeout(function(){ controller.abort(); }, 12000);
+      let response, data;
+      try {
+        response = await fetch('https://api.mymemory.translated.net/get?' + query.toString(), {
+          method:'GET',
+          headers:{Accept:'application/json'},
+          signal:controller.signal
+        });
+        data = await response.json();
+      } finally {
+        clearTimeout(timeout);
+      }
+      if (!response.ok || !data || Number(data.responseStatus) !== 200 || !data.responseData || !data.responseData.translatedText) {
+        throw new Error(data && data.responseDetails || 'خدمة الترجمة لم تُرجع نتيجة صالحة.');
+      }
+      translated.push(data.responseData.translatedText);
+    }
+    const result = translated.join(' ');
+    cached[key] = result;
+    saveTranslationCache(cached);
+    return result;
+  }
+  function updateStoredTranslation(text, translation){
+    updateLessonRecord(function(record){
+      const item = record.items.find(function(entry){ return translationKey(entry.text) === translationKey(text); });
+      if (item) item.translation = translation;
+    });
+  }
+  function speakText(text){
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+      setStatus('ميزة النطق الصوتي غير متاحة في هذا المتصفح.');
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'en-US';
+    utterance.rate = 0.88;
+    utterance.onstart = function(){ setStatus('يُنطق النص المحدد باللغة الإنجليزية.'); };
+    utterance.onerror = function(){ setStatus('تعذر نطق النص المحدد على هذا الجهاز.'); };
+    window.speechSynthesis.speak(utterance);
+  }
+  function addTrainingItem(text, translation, turnIndex){
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    let added = false;
+    updateLessonRecord(function(record){
+      const exists = record.items.some(function(item){ return translationKey(item.text) === translationKey(clean); });
+      if (!exists) {
+        record.items.push({
+          id: 'item-' + Date.now() + '-' + Math.random().toString(36).slice(2,7),
+          text: clean,
+          translation: translation || '',
+          turnIndex: Number.isInteger(turnIndex) ? turnIndex : 0,
+          createdAt: Date.now()
+        });
+        added = true;
+      } else {
+        record.items = record.items.map(function(item){
+          if (translationKey(item.text) === translationKey(clean) && translation && !item.translation) item.translation = translation;
+          return item;
+        });
+      }
+    });
+    setStatus(added ? 'أُضيف النص إلى قائمة التدريب وحُفظ تلقائياً.' : 'هذا النص موجود بالفعل في قائمة التدريب.');
+    $('selection-panel').hidden = true;
+  }
+  function renderSelectedItems(){
+    const record = getLessonRecord();
+    const list = $('selected-list');
+    list.replaceChildren();
+    $('selected-count').textContent = String(record.items.length);
+    if (!record.items.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty-note';
+      empty.textContent = 'لم تضف كلمات أو جملاً بعد. اضغط مطولاً على أي كلمة أو جملة في النص لاختيارها.';
+      list.appendChild(empty);
+    } else {
+      record.items.forEach(function(item){
+        const row = document.createElement('div');
+        row.className = 'selected-item';
+        const text = document.createElement('span');
+        text.textContent = item.text;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'remove-item';
+        remove.textContent = 'إزالة';
+        remove.addEventListener('click', function(){
+          updateLessonRecord(function(r){ r.items = r.items.filter(function(x){ return x.id !== item.id; }); });
+          setStatus('تمت إزالة العنصر من قائمة التدريب.');
+        });
+        row.append(text, remove);
+        list.appendChild(row);
+      });
+    }
+    $('open-practice').textContent = record.items.length
+      ? 'فتح التدريب والاختبار (' + record.items.length + ' عناصر)'
+      : 'فتح اختبار الأزمنة من النص الكامل';
+  }
+
+  $('speak-selection').addEventListener('click', function(){ speakText(currentSelection); });
+  $('add-selection').addEventListener('click', function(){ addTrainingItem(currentSelection, currentTranslation, currentTurnIndex); });
+  $('retry-translation').addEventListener('click', function(){
+    if (!currentSelection) return;
+    $('translation-text').textContent = 'جارٍ البحث عن الترجمة…';
+    $('translation-error').textContent = '';
+    translateText(currentSelection).then(function(result){
+      currentTranslation = result;
+      $('translation-text').textContent = result;
+      updateStoredTranslation(currentSelection, result);
+    }).catch(function(error){
+      $('translation-text').textContent = 'تعذر جلب الترجمة. حاول لاحقاً عند الاتصال بالإنترنت.';
+      $('translation-error').textContent = error.message || '';
+    });
+  });
+  $('close-selection').addEventListener('click', function(){ $('selection-panel').hidden = true; });
+  $('open-practice').addEventListener('click', function(){ location.href = './practice.html?id=' + lessonIndex; });
+  $('clear-selected').addEventListener('click', function(){
+    if (!getLessonRecord().items.length) return;
+    if (!confirm('هل تريد حذف الكلمات والجمل المحددة من قائمة التدريب؟')) return;
+    updateLessonRecord(function(record){ record.items = []; });
+    setStatus('تم مسح قائمة العناصر المحددة.');
+  });
+  $('collect-mode').addEventListener('click', function(){
+    selectionMode = !selectionMode;
+    $('collect-mode').classList.toggle('selected', selectionMode);
+    $('collect-mode').textContent = selectionMode ? 'إيقاف اختيار الكلمات' : 'اختيار الكلمات بالنقر';
+    $('selection-help').textContent = selectionMode
+      ? 'انقر على الكلمات لإضافتها مباشرة إلى التدريب، أو اضغط مطولاً على كلمة أو حدد جملة كاملة.'
+      : 'اضغط مطولاً على كلمة أو جملة لعرض ترجمتها ونطقها ثم أضفها إلى التدريب.';
+  });
+
+  let selectionActionText = '';
+  document.addEventListener('selectionchange', function(){
+    const selection = window.getSelection();
+    if (selectionIsInsideLesson(selection) && selection.toString().trim().length > 1) {
+      selectionActionText = selection.toString().trim();
+      $('selection-preview').textContent = selectionActionText.slice(0, 90) + (selectionActionText.length > 90 ? '…' : '');
+      $('selection-action').hidden = false;
+    } else {
+      $('selection-action').hidden = true;
+    }
+  });
+  $('translate-selection').addEventListener('click', function(){
+    const selection = window.getSelection();
+    const turnCard = selection && selection.anchorNode && selection.anchorNode.parentElement
+      ? selection.anchorNode.parentElement.closest('.turn') : null;
+    const ti = turnCard ? Array.prototype.indexOf.call(turnsRoot.children, turnCard) : 0;
+    openSelection(selectionActionText || (selection ? selection.toString() : ''), ti);
+    $('selection-action').hidden = true;
+  });
+
+  document.addEventListener('pointerdown', function(event){
+    const word = event.target.closest && event.target.closest('.w');
+    if (!word) return;
+    pressStart = {x:event.clientX, y:event.clientY, word:word};
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(function(){
+      longPressTriggered = true;
+      longPressAt = Date.now();
+      const turnCard = word.closest('.turn');
+      const ti = turnCard ? Array.prototype.indexOf.call(turnsRoot.children, turnCard) : 0;
+      openSelection(getCurrentText(word), ti);
+    }, 560);
+  });
+  document.addEventListener('pointermove', function(event){
+    if (!pressStart) return;
+    if (Math.abs(event.clientX - pressStart.x) > 12 || Math.abs(event.clientY - pressStart.y) > 12) {
+      clearTimeout(pressTimer);
+      pressTimer = null;
+    }
+  });
+  function clearPress(){
+    clearTimeout(pressTimer);
+    pressTimer = null;
+    pressStart = null;
+  }
+  document.addEventListener('pointerup', clearPress);
+  document.addEventListener('pointercancel', clearPress);
+  document.addEventListener('contextmenu', function(event){
+    const word = event.target.closest && event.target.closest('.w');
+    if (!word) return;
+    event.preventDefault();
+    const card = word.closest('.turn');
+    const ti = card ? Array.prototype.indexOf.call(turnsRoot.children, card) : 0;
+    openSelection(getCurrentText(word), ti);
+  });
+
+  $('offline').textContent = navigator.onLine ? 'متصل بالإنترنت — الصوت يبدأ بالتدفق عند تشغيله.' : 'وضع عدم الاتصال — النص والتدريب متاحان.';
+  renderSelectedItems();
+
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().catch(function(){});
+  }
+}
+
+start().catch(function(error){ fail(error && error.message || 'حدث خطأ غير متوقع.'); });
+})();
