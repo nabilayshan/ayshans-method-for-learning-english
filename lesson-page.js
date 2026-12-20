@@ -90,10 +90,8 @@ async function start(){
           longPressTriggered = false;
           return;
         }
-        if (selectionMode) {
-          addTrainingItem(word, '', turnIndex);
-          return;
-        }
+        const activeSelection = window.getSelection();
+        if (activeSelection) activeSelection.removeAllRanges();
         seekTo(turnIndex, wordIndex);
       });
       words.appendChild(span);
@@ -335,7 +333,6 @@ async function start(){
   let currentSelection = '';
   let currentTurnIndex = 0;
   let currentTranslation = '';
-  let selectionMode = false;
   let currentBubble = null;
   let selectionTimer = null;
   let translationRequestId = 0;
@@ -613,14 +610,7 @@ async function start(){
     renderSelectedItems();
     setStatus('تم مسح قائمة العناصر المحددة.');
   });
-  $('collect-mode').addEventListener('click', function(){
-    selectionMode = !selectionMode;
-    $('collect-mode').classList.toggle('selected', selectionMode);
-    $('collect-mode').textContent = selectionMode ? 'إيقاف اختيار الكلمات' : 'اختيار الكلمات بالنقر';
-    $('selection-help').textContent = selectionMode
-      ? 'انقر على الكلمات لإضافتها مباشرة إلى التدريب، أو اضغط مطولاً على كلمة أو حدد جملة كاملة.'
-      : 'اضغط مطولاً على كلمة أو جملة لترجمتها مباشرة فوقها. انقر على الترجمة لسماع الإنجليزية، أو أضفها إلى التدريب.';
-  });
+
 
   document.addEventListener('selectionchange', function(){
     clearTimeout(selectionTimer);
