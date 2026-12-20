@@ -411,7 +411,7 @@ async function start(){
         const aExact = translationKey(a.segment) === sourceKey ? 1 : 0;
         const bExact = translationKey(b.segment) === sourceKey ? 1 : 0;
         return bExact - aExact || b.quality - a.quality;
-      });
+      }) : [];
     return alternatives.length ? alternatives[0].translation : primary;
   }
   function keepCommonWordMeanings(translation, sourceText){
