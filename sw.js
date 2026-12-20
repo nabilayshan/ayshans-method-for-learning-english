@@ -19,14 +19,26 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(
-        keys.filter(key => key.startsWith('ayshan-english-') && key !== CACHE_NAME)
-          .map(key => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    const currentCache = await caches.open(CACHE_NAME);
+    // Preserve audio the learner already saved with an older version of the site.
+    for (const key of keys.filter(name => name.startsWith('ayshan-english-') && name !== CACHE_NAME)) {
+      const oldCache = await caches.open(key);
+      const requests = await oldCache.keys();
+      for (const request of requests) {
+        if (!/\\.mp3$/i.test(new URL(request.url).pathname)) continue;
+        if (await currentCache.match(request)) continue;
+        const response = await oldCache.match(request);
+        if (response) await currentCache.put(request, response);
+      }
+    }
+    await Promise.all(
+      keys.filter(key => key.startsWith('ayshan-english-') && key !== CACHE_NAME)
+        .map(key => caches.delete(key))
+    );
+    await self.clients.claim();
+  })());
 });
 
 const audioJobs = new Map();
