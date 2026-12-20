@@ -109,7 +109,7 @@ function renderWeekly(store){
     root.appendChild(col);
   });
   const current=weeks[7].count,previous=weeks[6].count;
-  let summary='آخر 7 أيام: '+current+' · الأيام السبعة السابقة: '+previous;
+  let summary='الأسبوع الحالي حتى الآن: '+current+' · الأسبوع السابق: '+previous;
   if(previous>0&&current<previous)summary+=' · انخفاض في مرات التسجيل';
   else if(current>previous)summary+=' · ارتفاع في مرات التسجيل';
   $('weekly-summary').textContent=summary;
