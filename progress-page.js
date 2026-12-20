@@ -49,9 +49,9 @@ function addEmpty(parent,message){
 }
 function renderOverview(store){
   const now=new Date();
-  const currentStart=weekStart(now).getTime();
+  const currentStart=now.getTime()-7*86400000;
   const previousStart=currentStart-7*86400000;
-  const thisWeek=store.events.filter(e=>Number(e.timestamp)>=currentStart&&Number(e.timestamp)<currentStart+7*86400000).length;
+  const thisWeek=store.events.filter(e=>Number(e.timestamp)>=currentStart&&Number(e.timestamp)<=now.getTime()).length;
   const previousWeek=store.events.filter(e=>Number(e.timestamp)>=previousStart&&Number(e.timestamp)<currentStart).length;
   const lessons=new Set(store.events.map(e=>String(e.lessonId||'')).filter(Boolean));
   let comparison='لا توجد بيانات كافية للأسبوع السابق';
@@ -65,7 +65,7 @@ function renderOverview(store){
   const metrics=[
     ['أخطاء نشطة',store.active.length,'العناصر التي ما زالت مميزة داخل الدروس'],
     ['مرات التسجيل',store.events.length,'إجمالي عمليات تصنيف الأخطاء'],
-    ['هذا الأسبوع',thisWeek,comparison],
+    ['آخر 7 أيام',thisWeek,comparison],
     ['دروس مسجلة',lessons.size,'عدد الدروس التي ظهر فيها تصنيف خطأ']
   ];
   const root=$('overview');root.replaceChildren();
@@ -109,7 +109,7 @@ function renderWeekly(store){
     root.appendChild(col);
   });
   const current=weeks[7].count,previous=weeks[6].count;
-  let summary='هذا الأسبوع: '+current+' · الأسبوع السابق: '+previous;
+  let summary='آخر 7 أيام: '+current+' · الأيام السبعة السابقة: '+previous;
   if(previous>0&&current<previous)summary+=' · انخفاض في مرات التسجيل';
   else if(current>previous)summary+=' · ارتفاع في مرات التسجيل';
   $('weekly-summary').textContent=summary;
