@@ -24,6 +24,11 @@ button{font:700 13px system-ui,Tahoma;color:var(--text);background:#203847;borde
 button:disabled{opacity:.55;cursor:not-allowed}
 #play{background:#236c72;font-size:15px;padding:9px 19px}
 #save{border-color:#73d5c288;color:var(--accent)}
+#selection-tool{border-color:#73d5c288;color:#b5eee0}
+#selection-tool.is-active{background:#1e654f;border-color:#4be09a;color:#e1fff0;box-shadow:0 0 0 2px #39d98a22}
+body.selection-tool-active .words{touch-action:none;cursor:text;-webkit-user-select:text;user-select:text}
+body.selection-tool-active .w{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#selection-help.tool-active{color:#9ee9ce;border:1px solid #39d98a55;background:#14362d;padding:9px 11px;border-radius:10px}
 label{font-size:12px;color:var(--muted)}
 select,input[type=range]{accent-color:var(--accent)}
 select{background:#203847;color:var(--text);border:1px solid #86dcf444;border-radius:8px;padding:6px}
@@ -94,6 +99,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
     <button id="stop">⏹ إيقاف</button>
     <button id="next" title="الفقرة التالية">التالية ⏭</button>
     <button id="save">حفظ الصوت كاملاً دون إنترنت</button>
+    <button id="selection-tool" aria-pressed="false">✎ أداة تحديد الجمل</button>
     <label>طريقة الاستماع
       <select id="reading-mode">
         <option value="full">قراءة النص كاملاً دون توقف</option>
@@ -114,7 +120,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
       <h2>التدريب والاختبار</h2>
       <span id="selected-count">0</span>
     </div>
-    <p id="selection-help">النقرة السريعة تشغّل صوت الدرس من الكلمة إذا كانت قراءة الفقرة مفعّلة. الضغط المطوّل يترجم الكلمة وينطقها دائمًا، مع بقاء أزرار التدريب وتصنيف الأخطاء متاحة. ويمكنك تحديد جملة بالسحب للترجمة والنطق.</p>
+    <p id="selection-help">النقرة السريعة تشغّل صوت الدرس من الكلمة إذا كانت قراءة الفقرة مفعّلة. الضغط المطوّل يترجم الكلمة وينطقها دائمًا. لتحديد جملة أو سطر، فعّل «أداة تحديد الجمل» من شريط التحكم ثم اسحب إصبعك فوق النص من بدايته إلى نهايته.</p>
     <div id="selected-list"></div>
     <div class="action-row">
       <button id="open-practice">فتح اختبار الأزمنة من النص الكامل</button>
