@@ -44,7 +44,7 @@ async function start(){
     return;
   }
   const L = window.LESSONS[lessonIndex];
-  if (!Array.isArray(L.turns) || !L.audio) {
+  if (!Array.isArray(L.turns)) {
     fail('بيانات هذا الدرس غير مكتملة.');
     return;
   }
@@ -54,6 +54,15 @@ async function start(){
   document.title = L.title + ' — Ayshan\'s Method';
   $('ltitle').textContent = L.title;
   $('lsub').textContent = L.subtitle || '';
+
+  const hasAudio = typeof L.audio === 'string' && L.audio.trim().length > 0;
+  if (!hasAudio) {
+    $('audio-box').hidden = true;
+    ['play','stop','next','prev','save'].forEach(function(id){ $(id).hidden = true; });
+    $('rate').closest('label').hidden = true;
+    $('reading-mode').closest('label').hidden = true;
+    $('offline').textContent = 'النص والتدريب متاحان الآن. سيُضاف الصوت إلى هذا الدرس عند تجهيز ملفه.';
+  }
 
   const names = {
     Host:'Talk Show Host — المذيعة',
@@ -226,6 +235,7 @@ async function start(){
 
     const readingToggle = document.createElement('button');
     readingToggle.type = 'button';
+    if (!hasAudio) readingToggle.hidden = true;
     readingToggle.className = 'turn-reading-toggle';
     readingToggle.setAttribute('aria-pressed', String(isTurnReadingEnabled(turnIndex)));
     readingToggle.setAttribute('aria-label', 'تبديل القراءة الصوتية لهذه الفقرة');
@@ -308,6 +318,7 @@ async function start(){
 
     const replay = document.createElement('button');
     replay.className = 'replay';
+    if (!hasAudio) replay.hidden = true;
     replay.textContent = '↻ إعادة هذه الفقرة';
     replay.addEventListener('click', function(){
       if (!isTurnReadingEnabled(turnIndex)) {
@@ -330,10 +341,10 @@ async function start(){
   audio.playsInline = true;
   audio.playbackRate = Number($('rate').value) || 1;
 
-  const remoteUrl = new URL(L.audio, document.baseURI).href;
-  const audioName = new URL(remoteUrl).pathname.split('/').pop();
-  const localUrl = new URL('./' + audioName, document.baseURI).href;
-  const audioSources = localUrl !== remoteUrl ? [localUrl, remoteUrl] : [remoteUrl];
+  const remoteUrl = hasAudio ? new URL(L.audio, document.baseURI).href : '';
+  const audioName = hasAudio ? new URL(remoteUrl).pathname.split('/').pop() : '';
+  const localUrl = hasAudio ? new URL('./' + audioName, document.baseURI).href : '';
+  const audioSources = hasAudio ? (localUrl !== remoteUrl ? [localUrl, remoteUrl] : [remoteUrl]) : [];
   let sourceIndex = 0;
   let playing = false;
   let raf = null;
@@ -346,7 +357,7 @@ async function start(){
     audio.src = audioSources[index];
     audio.load();
   }
-  loadSource(0);
+  if (hasAudio) loadSource(0);
 
   function turnAt(time){
     for (let i = 0; i < L.turns.length; i++) {
@@ -393,6 +404,7 @@ async function start(){
     if (playing) raf = requestAnimationFrame(animationTick);
   }
   function playAudio(){
+    if (!hasAudio) { setStatus('الصوت سيُضاف إلى هذا الدرس لاحقاً؛ يمكنك متابعة القراءة والتدريب حالياً.'); return; }
     if (completedParagraph !== null && $('reading-mode').value === 'paragraph') {
       audio.currentTime = starts[completedParagraph];
       completedParagraph = null;
@@ -407,6 +419,7 @@ async function start(){
     }
   }
   function seekTo(turnIndex, wordIndex){
+    if (!hasAudio) { setStatus('الصوت سيُضاف إلى هذا الدرس لاحقاً. استخدم الضغط المطوّل للترجمة والنطق.'); return; }
     const ti = Math.max(0, Math.min(turnIndex, L.turns.length - 1));
     audio.currentTime = wordTime(ti, Math.max(0, wordIndex || 0));
     paragraphStopIndex = ti;
@@ -492,6 +505,7 @@ async function start(){
 
   const cacheKey = audioSources[0];
   async function refreshOffline(){
+    if (!hasAudio) return;
     let cached = false;
     try {
       if (window.caches) {
@@ -539,7 +553,7 @@ async function start(){
   $('save').addEventListener('click', saveOffline);
   addEventListener('online', refreshOffline);
   addEventListener('offline', refreshOffline);
-  refreshOffline();
+  if (hasAudio) refreshOffline();
 
   // Quickly tap a word to resume lesson audio there; long-press it to translate and pronounce it.
   let pressTimer = null;
