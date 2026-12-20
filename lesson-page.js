@@ -356,8 +356,8 @@ async function start(){
     playing = false;
     $('selection-text').textContent = currentSelection;
     $('translation-text').textContent = 'جارٍ البحث عن الترجمة…';
-    $('translation-panel').hidden = false;
-    $('translation-panel').scrollIntoView({block:'nearest', behavior:'smooth'});
+    $('selection-panel').hidden = false;
+    $('selection-panel').scrollIntoView({block:'nearest', behavior:'smooth'});
     translateText(currentSelection).then(function(translation){
       currentTranslation = translation;
       $('translation-text').textContent = translation;
