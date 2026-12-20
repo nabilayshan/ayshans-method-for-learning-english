@@ -23,7 +23,9 @@ main{max-width:820px;margin:0 auto;padding:16px}
 .turn{background:var(--card);border:1px solid #ffffff14;border-radius:14px;padding:12px 16px;margin:10px 0}
 .turn.active{border-color:#ffd54d88}
 .speaker{font-size:12px;font-weight:800;color:#9fe3f7;margin-bottom:4px}
-.turn[data-speaker="Adams"] .speaker{color:#ffb74d}
+.turn[data-speaker="Adams"] .speaker,.turn[data-speaker="Speaker 2"] .speaker{color:#ffb74d}
+#lessons{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 10px 0}
+#lessons button.sel{background:#2b6f8a;border-color:#ffd54d}
 .words{direction:ltr;text-align:left;font-size:19px;line-height:1.9}
 .w{border-radius:5px;padding:0 2px;cursor:pointer;transition:background .12s,color .12s}
 .w.read{color:var(--read)}
@@ -39,6 +41,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:18px}
 <h1>Ayshan's Method for Learning English</h1>
 <p>أداة القراءة المتزامنة — استمع وتابع كل كلمة تُظلَّل لحظة نطقها</p>
 </header>
+<div id="lessons"></div>
 <div id="controls">
 <button id="prev" title="المقطع السابق">⏮</button>
 <button id="play">▶ تشغيل</button>
@@ -56,44 +59,44 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:18px}
 <div id="turns"></div>
 </main>
 <footer>لإضافة درس جديد: أرسل النص إلى Muse في المحادثة، فيحوّله إلى صوت بأصواته ويضيفه هنا درسًا جديدًا.</footer>
-<script src="lesson.js"></script>
+<script src="lessons.js"></script>
 <script>
-const L=window.LESSON, $=id=>document.getElementById(id);
-$('ltitle').textContent=L.title; $('lsub').textContent=L.subtitle;
-const names={Host:'Talk Show Host — المذيعة',Adams:'Dr. Adams — الدكتور آدامز'};
-const turnEls=[],wordEls=[],starts=[];let acc=0;
-L.turns.forEach((t,ti)=>{
-  starts.push(acc);acc+=t.duration;
-  const d=document.createElement('div');d.className='turn';d.dataset.speaker=t.speaker;
-  const sp=document.createElement('div');sp.className='speaker';sp.textContent=names[t.speaker]||t.speaker;d.appendChild(sp);
-  const w=document.createElement('div');w.className='words';
-  const words=t.text.split(/\s+/);wordEls.push([]);
-  words.forEach((word,wi)=>{
-    const s=document.createElement('span');s.className='w';s.textContent=word;
-    s.onclick=()=>seekTo(ti,wi);
-    w.appendChild(s);w.appendChild(document.createTextNode(' '));
-    wordEls[ti].push(s);
-  });
-  d.appendChild(w);
-  const r=document.createElement('button');r.className='replay';r.textContent='↻ إعادة هذا المقطع';
-  r.onclick=()=>seekTo(ti,0);d.appendChild(r);
-  $('turns').appendChild(d);turnEls.push(d);
+const $=id=>document.getElementById(id);
+const names={Host:'Talk Show Host — المذيعة',Adams:'Dr. Adams — الدكتور آدامز','Speaker 1':'Speaker 1 — المتحدث الأول','Speaker 2':'Speaker 2 — المتحدث الثاني'};
+let L=null,turnEls=[],wordEls=[],starts=[],playing=false,raf=null,lastMark='';
+const audio=new Audio();audio.preload='auto';
+window.LESSONS.forEach((les,i)=>{
+  const b=document.createElement('button');
+  b.textContent='الدرس '+(i+1)+': '+les.title;
+  b.onclick=()=>loadLesson(i);
+  $('lessons').appendChild(b);
 });
-// Prefer the audio file beside this page. If the page is hosted elsewhere
-// and that copy is absent, fall back to the public file in this repository.
-const audio=new Audio();
-const audioSources=[
-  new URL('./lesson1.mp3',document.baseURI).href,
-  'https://raw.githubusercontent.com/nabilayshan/ayshans-method-for-learning-english/main/lesson1.mp3'
-];
-let audioSourceIndex=0,playing=false,raf=null,lastMark='';
-audio.preload='metadata';
-function loadAudioSource(index){
-  audioSourceIndex=index;
-  audio.src=audioSources[index];
-  audio.load();
+function loadLesson(i){
+  L=window.LESSONS[i];
+  [...$('lessons').children].forEach((b,j)=>b.classList.toggle('sel',j===i));
+  audio.pause();playing=false;$('play').textContent='▶ تشغيل';$('status').textContent='';lastMark='';
+  audio.src=L.audio;
+  $('ltitle').textContent=L.title;$('lsub').textContent=L.subtitle||'';
+  $('turns').innerHTML='';turnEls=[];wordEls=[];starts=[];let acc=0;
+  L.turns.forEach((t,ti)=>{
+    starts.push(acc);acc+=t.duration;
+    const d=document.createElement('div');d.className='turn';d.dataset.speaker=t.speaker;
+    const sp=document.createElement('div');sp.className='speaker';sp.textContent=names[t.speaker]||t.speaker;d.appendChild(sp);
+    const w=document.createElement('div');w.className='words';
+    const words=t.text.split(/\s+/);wordEls.push([]);
+    words.forEach((word,wi)=>{
+      const s=document.createElement('span');s.className='w';s.textContent=word;
+      s.onclick=()=>seekTo(ti,wi);
+      w.appendChild(s);w.appendChild(document.createTextNode(' '));
+      wordEls[ti].push(s);
+    });
+    d.appendChild(w);
+    const r=document.createElement('button');r.className='replay';r.textContent='↻ إعادة هذا المقطع';
+    r.onclick=()=>seekTo(ti,0);d.appendChild(r);
+    $('turns').appendChild(d);turnEls.push(d);
+  });
+  window.scrollTo({top:0});
 }
-loadAudioSource(0);
 function wordTime(ti,wi){
   const words=L.turns[ti].text.split(/\s+/),total=words.reduce((a,w)=>a+w.length+1,0);
   return starts[ti]+L.turns[ti].duration*words.slice(0,wi).reduce((a,w)=>a+w.length+1,0)/total;
@@ -122,21 +125,7 @@ function startPlay(){
 }
 function seekTo(ti,wi){audio.currentTime=wordTime(ti,wi);lastMark='';markAt(audio.currentTime);startPlay();}
 audio.onended=()=>{playing=false;$('play').textContent='▶ تشغيل من البداية';};
-audio.onerror=()=>{
-  if(audioSourceIndex<audioSources.length-1){
-    $('status').textContent='تعذر تحميل الصوت من الاستضافة الحالية؛ تجري محاولة المصدر الاحتياطي…';
-    loadAudioSource(audioSourceIndex+1);
-    return;
-  }
-  const code=audio.error?audio.error.code:0;
-  const errors={
-    1:'أُلغي تحميل الصوت.',
-    2:'تعذر تحميل الصوت بسبب الشبكة أو عنوان الملف.',
-    3:'تعذر فك ملف الصوت؛ قد يكون الملف تالفاً.',
-    4:'صيغة ملف الصوت أو عنوانه غير مدعوم.'
-  };
-  $('status').textContent=errors[code]||'تعذر تحميل ملف الصوت.';
-};
+audio.onerror=()=>{if(L)$('status').textContent='تعذر تحميل ملف الصوت';};
 $('play').onclick=()=>{
   if(playing){audio.pause();playing=false;$('play').textContent='▶ متابعة';}
   else{if(audio.ended)audio.currentTime=0;startPlay();}
@@ -151,6 +140,7 @@ $('next').onclick=()=>seekTo(Math.min(curTurn()+1,L.turns.length-1),0);
 $('prev').onclick=()=>seekTo(Math.max(curTurn()-1,0),0);
 $('rate').oninput=e=>{audio.playbackRate=+e.target.value;};
 $('color').onchange=e=>{document.body.classList.toggle('red',e.target.value==='red');};
+loadLesson(window.LESSONS.length-1);
 </script>
 </body>
 </html>
