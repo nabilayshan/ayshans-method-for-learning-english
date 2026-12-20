@@ -1,0 +1,11 @@
+{
+ "name":"Ayshan's Method for Learning English",
+ "short_name":"Ayshan English",
+ "lang":"ar",
+ "dir":"rtl",
+ "start_url":"./index.html",
+ "display":"standalone",
+ "background_color":"#0c1720",
+ "theme_color":"#10232d",
+ "description":"مكتبة دروس إنجليزية بالصوت والنص مع دعم الاستماع دون اتصال."
+}
