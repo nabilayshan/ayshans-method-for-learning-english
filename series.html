@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10232d"><meta name="description" content="سلسلة من عشرة دروس في الإنجليزية الأكاديمية ومهارات الدراسة والبحث.">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>Academic English in Action — سلسلة الدروس</title>
+<title>سلسلة الدروس — Ayshan's Method</title>
 <style>
 :root{color-scheme:dark;--bg:#0c1720;--panel:#142530;--panel2:#1a303c;--text:#eef6f7;--muted:#a7bbc2;--accent:#73d5c2;--line:#ffffff18}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 80% 0,#1b3a43 0,transparent 42%),var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.7}
@@ -17,15 +17,24 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
 </style></head>
 <body>
 <header><nav class="top"><a href="./index.html">← مكتبة الدروس</a><a href="./progress.html">سجل الأخطاء والتقدم</a></nav>
-<div class="hero"><span class="tag">10-PART LEARNING SERIES</span><h1>Academic English in Action</h1><p>الإنجليزية الأكاديمية في الممارسة. سلسلة متدرجة من عشرة حوارات تساعدك على فهم الإنجليزية المستخدمة في الدراسة الجامعية والقراءة والبحث والعمل الأكاديمي.</p></div>
-<div class="progress"><span>10 دروس في السلسلة</span><div class="track"><div class="fill"></div></div><span>1–10</span></div></header>
+<div class="hero"><span class="tag">10-PART LEARNING SERIES</span><h1 id="series-title">سلسلة الدروس</h1><p id="series-description">سلسلة متدرجة من الدروس.</p></div>
+<div class="progress"><span id="series-count"></span><div class="track"><div class="fill" id="series-fill"></div></div><span id="series-range"></span></div></header>
 <main><div id="series-list"></div></main>
-<footer>ابدأ من الدرس الأول، وتقدّم بالترتيب. ستُضاف ملفات الصوت للدروس تباعاً عند تجهيزها.</footer>
+<footer>ابدأ من الدرس الأول وتقدّم بالترتيب. تُضاف ملفات الصوت إلى الدروس تباعاً عند تجهيزها.</footer>
 <script src="./lessons.js"></script>
 <script>
-const params=new URLSearchParams(location.search),id=params.get('id')||'academic-english-in-action';
+const params=new URLSearchParams(location.search),id=params.get('id')||'';
 const list=document.getElementById('series-list');
 const lessons=(window.LESSONS||[]).map((lesson,index)=>({...lesson,index})).filter(x=>x.seriesId===id).sort((a,b)=>a.seriesOrder-b.seriesOrder);
+if(lessons.length){
+ const first=lessons[0],count=lessons.length;
+ document.getElementById('series-title').textContent=first.seriesTitle||first.title;
+ document.getElementById('series-description').textContent=first.seriesDescription||'سلسلة دروس متتابعة.';
+ document.title=(first.seriesTitle||first.title)+' — سلسلة الدروس';
+ document.getElementById('series-count').textContent=count+' دروس في السلسلة';
+ document.getElementById('series-range').textContent='1–'+count;
+ document.getElementById('series-fill').style.width=(100/count)+'%';
+}
 lessons.forEach(item=>{
  const a=document.createElement('a');a.className='item';a.href='./lesson.html?id='+item.index;
  const n=document.createElement('span');n.className='num';n.textContent=String(item.seriesOrder).padStart(2,'0');
