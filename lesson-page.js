@@ -203,6 +203,7 @@ async function start(){
   }
 
   audio.addEventListener('play', function(){
+    if ($('reading-mode').value === 'paragraph' && paragraphStopIndex === null) paragraphStopIndex = turnAt(audio.currentTime);
     playing = true;
     $('play').textContent = '⏸ إيقاف مؤقت';
     cancelAnimationFrame(raf);
@@ -271,7 +272,7 @@ async function start(){
   $('rate').addEventListener('input', function(event){ audio.playbackRate = Number(event.target.value); });
   $('color').addEventListener('change', function(event){ document.body.classList.toggle('red', event.target.value === 'red'); });
   $('reading-mode').addEventListener('change', function(){
-    paragraphStopIndex = null;
+    paragraphStopIndex = $('reading-mode').value === 'paragraph' && !audio.paused ? turnAt(audio.currentTime) : null;
     completedParagraph = null;
     setStatus($('reading-mode').value === 'full' ? 'سيستمر الصوت عبر جميع الفقرات تلقائياً.' : 'سيتوقف الصوت عند نهاية الفقرة الحالية.');
   });
@@ -286,6 +287,7 @@ async function start(){
         }
       }
     } catch (_) {}
+    $('save').textContent = cached ? '✓ الصوت محفوظ دون إنترنت' : 'حفظ الصوت كاملاً دون إنترنت';
     if (!navigator.onLine) {
       $('offline').textContent = cached ? 'أنت دون اتصال — ملف الصوت محفوظ ويمكن تشغيله.' : 'أنت دون اتصال — النص والتدريب متاحان، لكن الصوت لم يُحفظ بعد.';
     } else {
