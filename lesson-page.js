@@ -757,7 +757,6 @@ async function start(){
     addButton.type = 'button';
     addButton.className = 'translation-add';
     addButton.textContent = '＋ إضافة إلى التدريب';
-    addButton.hidden = true;
     addButton.addEventListener('click', function(){
       addTrainingItem(currentSelection, currentTranslation, currentTurnIndex);
     });
@@ -795,12 +794,13 @@ async function start(){
       hint.textContent = 'يُنطق النص الإنجليزي تلقائياً، ويتم الاتصال بخدمة الترجمة.';
       try {
         const translation = await translateText(requestedText);
-        if (requestId !== translationRequestId || currentBubble !== bubble) return;
+        if (requestId !== translationRequestId) return;
         currentTranslation = translation;
-        translationButton.textContent = translation;
-        hint.textContent = 'المعنى العربي الأشهر. يمكنك إضافته إلى التدريب أو تصنيف نوع الخطأ.';
-        addButton.hidden = false;
-        requestAnimationFrame(function(){ placeInlineBubble(bubble, card, anchorElement, range); });
+        if (currentBubble === bubble) {
+          translationButton.textContent = translation;
+          hint.textContent = 'المعنى العربي الأشهر. يمكنك إضافته إلى التدريب أو تصنيف نوع الخطأ.';
+          requestAnimationFrame(function(){ placeInlineBubble(bubble, card, anchorElement, range); });
+        }
         try {
           updateStoredTranslation(requestedText, translation);
         } catch (saveError) {
@@ -811,8 +811,7 @@ async function start(){
         if (requestId !== translationRequestId || currentBubble !== bubble) return;
         translationButton.textContent = 'تعذرت الترجمة';
         hint.textContent = error && error.message ? error.message : 'تحقق من اتصال الإنترنت ثم حاول مجدداً.';
-        addButton.hidden = true;
-      }
+          }
     }
     requestTranslation();
   }
