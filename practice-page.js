@@ -87,7 +87,7 @@ const tenseDefinitions = [
     regexes:[
       /\b(?:didn't|did not)\s+\w+\b/i,
       /\b(?:i|you|he|she|we|they|it|this|that|abb|people|someone|the panel|the breaker|the inspector|the electrician|a person)\s+(?:(?:just|really|actually|also|never|not)\s+)*(?:was|were)(?!\s+\w+ing)\b/i,
-      /\b(?:i|you|he|she|we|they|it|this|that|abb|people|someone|the panel|the breaker|the inspector|the electrician|a person)\s+(?:(?:just|really|actually|also|never|not)\s+)*(?:took|became|went|had|said|made|found|thought|came|saw|gave|knew|left|put|built|felt|kept|told|heard|held|wrote|read|ran|cut|spent|brought|bought|chose|slept|stood|understood|taught|caught|set|began|started|worked|used|moved|looked|called|asked|showed|needed|wanted|tried|planned|learned|finished|followed|designed|installed|approved|tested|certified|melted|replaced|added|checked|saved|failed|forgot|burned|mentioned)\b/i
+      /\b(?:i|you|he|she|we|they|it|this|that|abb|people|someone|the panel|the breaker|the inspector|the electrician|a person)\s+(?:(?:just|really|actually|also|never|not)\s+)*(?:took|became|went|had|said|made|found|thought|came|saw|gave|knew|left|built|felt|kept|told|heard|held|wrote|read|ran|cut|spent|brought|bought|chose|slept|stood|understood|taught|caught|set|began|started|worked|used|moved|looked|called|asked|showed|needed|wanted|tried|planned|learned|finished|followed|designed|installed|approved|tested|certified|melted|replaced|added|checked|saved|failed|forgot|burned|mentioned)\b/i
     ]
   },
   {
