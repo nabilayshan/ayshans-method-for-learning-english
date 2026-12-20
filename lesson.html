@@ -31,8 +31,13 @@ select{background:#203847;color:var(--text);border:1px solid #86dcf444;border-ra
 .lesson-title{text-align:center;margin:22px 0 2px;font-size:18px}.lesson-sub{text-align:center;color:var(--muted);font-size:13px;margin:0 0 16px}
 .turn{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 15px;margin:10px 0}
 .turn.active{border-color:#ffe16b88}
-.speaker{font-size:12px;font-weight:800;color:#9fe3f7;margin-bottom:4px}
+.turn-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.speaker{font-size:12px;font-weight:800;color:#9fe3f7;margin:0;min-width:0}
 .turn[data-speaker="Adams"] .speaker,.turn[data-speaker="Speaker 2"] .speaker{color:#ffbf73}
+.turn-reading-toggle{display:inline-flex;align-items:center;gap:7px;flex-shrink:0;background:#153d2e;border:1px solid #39d98a88;color:#a8f4c2;font-size:11px;padding:5px 9px;white-space:nowrap}
+.reading-indicator{display:inline-block;width:9px;height:9px;border-radius:50%;background:#39dc83;box-shadow:0 0 8px #39dc8388}
+.turn-reading-toggle.is-off{background:#44262b;border-color:#ff686888;color:#ffaaaa}
+.turn-reading-toggle.is-off .reading-indicator{background:#ff555d;box-shadow:0 0 8px #ff555d99}
 .words{direction:ltr;text-align:left;font-size:18px;line-height:1.95;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
 .w{border-radius:5px;padding:0 2px;cursor:pointer;user-select:text;-webkit-user-select:text}
 .w.read{color:#7895a5}.w.now{background:var(--yellow);color:#111;font-weight:700}
@@ -100,7 +105,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
       <h2>التدريب والاختبار</h2>
       <span id="selected-count">0</span>
     </div>
-    <p id="selection-help">انقر مرة واحدة على أي كلمة لتسمع نطقها وتظهر ترجمتها الشائعة مباشرة. ويمكنك تحديد جملة بالسحب لترجمتها ونطقها. لا يؤدي ذلك إلى تشغيل الدرس أو تغيير حالة الصوت.</p>
+    <p id="selection-help">انقر نقرة سريعة على كلمة لبدء صوت الدرس من موضعها إذا كانت القراءة مفعّلة (الزر الأخضر) أعلى بطاقتها. اضغط مطولاً على الكلمة لترجمتها ونطقها. أوقف زر الفقرة (الأحمر) لمنع تشغيل الصوت منها بالنقر على الكلمات أو زر إعادة الفقرة. ويمكنك تحديد جملة بالسحب لترجمتها.</p>
     <div id="selected-list"></div>
     <div class="action-row">
       <button id="open-practice">فتح اختبار الأزمنة من النص الكامل</button>
