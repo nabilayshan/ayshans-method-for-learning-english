@@ -88,7 +88,7 @@ async function responseFromCachedAudio(cached, rangeHeader) {
   headers.set('Content-Type', cached.headers.get('Content-Type') || 'audio/mpeg');
   headers.set('Accept-Ranges', 'bytes');
   headers.set('Content-Range', 'bytes ' + start + '-' + end + '/' + total);
-  headers.set('Content-Length', String(part.byteLength));
+  headers.set('Content-Length', String(part.size));
   return new Response(part, {status:206, statusText:'Partial Content', headers:headers});
 }
 
