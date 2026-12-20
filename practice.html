@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10232d">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>التدريب والاختبار — Ayshan's Method</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1720;--panel:#142530;--text:#eef6f7;--muted:#a7bbc2;--accent:#73d5c2;--line:#ffffff18;--good:#8ce0b4;--bad:#ff9c91}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.7}
+header{position:sticky;top:0;z-index:5;background:#0c1720ed;border-bottom:1px solid var(--line);padding:13px 16px;display:flex;justify-content:space-between;gap:12px}
+a{color:var(--accent);text-decoration:none;font-weight:700}
+main{max-width:850px;margin:auto;padding:18px 14px 45px}
+h1{font-size:23px;line-height:1.35;margin:4px 0 5px}
+h2{font-size:18px;margin:22px 0 8px}
+.sub{font-size:13px;color:var(--muted);margin:0 0 16px}
+.summary{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.stat{background:#203847;border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:12px;color:var(--muted)}
+.question{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px;margin:10px 0}
+.q-head{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.q-type{font-size:11px;color:var(--accent);font-weight:800}
+.q-number{font-size:11px;color:var(--muted)}
+.prompt{font-size:14px;margin:8px 0;color:var(--text)}
+.translation{background:#0d1b23;border-radius:9px;padding:9px;margin:8px 0;font-size:13px}
+.source-text{direction:ltr;text-align:left;font-size:15px;line-height:1.8;background:#0d1b23;border-radius:9px;padding:10px;margin:8px 0;overflow-wrap:anywhere}
+.verb-hit{background:#ffe16b;color:#111;border-radius:4px;padding:1px 3px;font-weight:800}
+input,textarea{width:100%;font:16px system-ui,Tahoma;color:var(--text);background:#0c1a23;border:1px solid #ffffff33;border-radius:9px;padding:10px;direction:ltr;text-align:left;outline:none}
+input:focus,textarea:focus{border-color:var(--accent)}
+textarea{min-height:88px;resize:vertical}
+.q-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+button{font:700 13px system-ui,Tahoma;color:var(--text);background:#203847;border:1px solid #86dcf444;border-radius:9px;padding:8px 11px;cursor:pointer}
+button.primary{background:#236c72;border-color:#73d5c2}
+button:disabled{opacity:.55;cursor:not-allowed}
+.feedback{font-size:13px;margin-top:9px;min-height:20px}
+.feedback.good{color:var(--good)}.feedback.bad{color:var(--bad)}
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:10px}
+.options button{text-align:right;font-weight:600}
+.options button.correct{border-color:var(--good);color:var(--good)}
+.options button.wrong{border-color:var(--bad);color:var(--bad)}
+.empty{border:1px dashed #ffffff33;border-radius:12px;padding:15px;color:var(--muted);font-size:13px}
+.notice{background:#132630;border:1px solid #73d5c255;border-radius:12px;padding:10px;color:var(--muted);font-size:12px;margin:14px 0}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+[hidden]{display:none!important}
+@media(max-width:500px){main{padding-left:10px;padding-right:10px}.options{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><a id="back-link" href="./index.html">← العودة إلى الدرس</a><span>AYSHAN'S METHOD</span></header>
+<main>
+  <h1 id="page-title">التدريب والاختبار</h1>
+  <p id="page-sub" class="sub">اكتب كل كلمة أو جملة وحدها، وستظهر نتيجة كل إجابة مباشرة دون انتظار إنهاء الاختبار كله.</p>
+  <div class="summary">
+    <span class="stat" id="writing-stat">عناصر الكتابة: 0</span>
+    <span class="stat" id="tense-stat">أسئلة الأزمنة: 0</span>
+    <span class="stat" id="saved-stat">يُحفظ التقدم تلقائياً</span>
+  </div>
+  <div class="notice">تُحفظ الكلمات المختارة وإجاباتك ونتائجك محلياً على هذا الجهاز. يمكن الرجوع إليها بعد إغلاق الصفحة، وتعمل هذه الصفحة دون إنترنت بعد زيارتها مرة واحدة أثناء الاتصال.</div>
+
+  <section>
+    <h2>أولاً: كتابة الكلمات والجمل المحددة</h2>
+    <p class="sub">اكتب العبارة الإنجليزية بعد الاستماع إلى نطقها أو قراءة معناها. كل سؤال مستقل وله نتيجة فورية.</p>
+    <div id="writing-questions"></div>
+  </section>
+
+  <section>
+    <h2>ثانياً: اختبار الأزمنة في النص الكامل</h2>
+    <p class="sub">استخرجت الأمثلة من نص الدرس كله، وليس من فقرة واحدة. اختر الزمن الذي يعبّر عنه الفعل المظلل؛ تظهر نتيجة السؤال فور اختيارك.</p>
+    <div id="tense-questions"></div>
+  </section>
+  <div class="action-row"><button id="back-bottom" class="primary">العودة إلى الدرس</button></div>
+</main>
+<footer>Ayshan's Method for Learning English · تُحفظ المحاولات ونتائج كل سؤال تلقائياً.</footer>
+<script src="./lessons.js"></script>
+<script src="./practice-page.js" defer></script>
+</body>
+</html>
