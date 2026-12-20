@@ -85,20 +85,24 @@ async function start(){
       span.dataset.turn = String(turnIndex);
       span.dataset.word = String(wordIndex);
       span.addEventListener('click', function(event){
-        if (longPressTriggered && Date.now() - longPressAt < 1600) {
-          event.preventDefault();
+        if (longPressTriggered) {
+          const suppressClick = Date.now() - longPressAt < 1600;
           longPressTriggered = false;
-          return;
+          if (suppressClick) {
+            event.preventDefault();
+            return;
+          }
         }
         const activeSelection = window.getSelection();
         if (activeSelection) activeSelection.removeAllRanges();
-        const tappedText = span.textContent.trim();
-        if (currentBubble && currentBubble.isConnected &&
-            currentSelection === tappedText && currentBubble.parentElement === span.closest('.turn')) {
-          speakText(tappedText);
-          return;
+        if (currentBubble && currentBubble.isConnected) {
+          currentBubble.remove();
+          currentBubble = null;
+          currentSelection = '';
+          currentTranslation = '';
+          translationRequestId++;
         }
-        openSelection(tappedText, turnIndex, span, null);
+        seekTo(turnIndex, wordIndex);
       });
       words.appendChild(span);
       if (wordIndex < wordList.length - 1) words.appendChild(document.createTextNode(' '));
@@ -331,7 +335,7 @@ async function start(){
   addEventListener('offline', refreshOffline);
   refreshOffline();
 
-  // Tap a word to translate and pronounce it; drag-select a phrase for the same behavior.
+  // Quickly tap a word to resume lesson audio there; long-press it to translate and pronounce it.
   let pressTimer = null;
   let longPressTriggered = false;
   let longPressAt = 0;
@@ -634,15 +638,17 @@ async function start(){
   document.addEventListener('pointerdown', function(event){
     const word = event.target.closest && event.target.closest('.w');
     if (!word) return;
+    longPressTriggered = false;
     pressStart = {x:event.clientX, y:event.clientY, word:word};
     clearTimeout(pressTimer);
     pressTimer = setTimeout(function(){
       longPressTriggered = true;
       longPressAt = Date.now();
+      const selection = window.getSelection();
+      if (selection) selection.removeAllRanges();
       const card = word.closest('.turn');
       const index = card ? Array.prototype.indexOf.call(turnsRoot.children, card) : 0;
-      const range = getSelectionRange();
-      openSelection(getCurrentText(word), index, word, range);
+      openSelection(word.textContent.trim(), index, word, null);
     }, 560);
   });
   document.addEventListener('pointermove', function(event){
@@ -674,9 +680,15 @@ async function start(){
     const word = event.target.closest && event.target.closest('.w');
     if (!word) return;
     event.preventDefault();
+    clearTimeout(pressTimer);
+    pressTimer = null;
+    longPressTriggered = true;
+    longPressAt = Date.now();
+    const selection = window.getSelection();
+    if (selection) selection.removeAllRanges();
     const card = word.closest('.turn');
     const index = card ? Array.prototype.indexOf.call(turnsRoot.children, card) : 0;
-    openSelection(getCurrentText(word), index, word, getSelectionRange());
+    openSelection(word.textContent.trim(), index, word, null);
   });
 
     $('offline').textContent = navigator.onLine ? 'متصل بالإنترنت — الصوت يبدأ بالتدفق عند تشغيله.' : 'وضع عدم الاتصال — النص والتدريب متاحان.';
