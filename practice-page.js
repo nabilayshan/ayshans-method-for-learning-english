@@ -103,6 +103,7 @@ function matchDefinition(sentence, definition){
   for (const regex of definition.regexes) {
     const match = sentence.match(regex);
     if (!match) continue;
+    if (definition.key === 'pastSimple' && /\\bif\\s+i\\s+were\\s+to\\b/i.test(sentence)) continue;
     if (definition.key === 'pastSimple') {
       const index = match.index || 0;
       const before = sentence.slice(Math.max(0, index - 36), index);
