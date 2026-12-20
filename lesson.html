@@ -95,6 +95,8 @@ async function start(){
   finally{btn.disabled=false;}
  }
  $('save').onclick=saveOffline;addEventListener('online',refreshOffline);addEventListener('offline',refreshOffline);refreshOffline();
+ // Cache only the audio belonging to the lesson currently opened. No audio is downloaded on the home page.
+ if(navigator.onLine) caches.match(cacheKey).then(cached=>{if(!cached)saveOffline();else refreshOffline();}).catch(()=>{});
 }
 start().catch(e=>fail(e.message));
 </script></body></html>
