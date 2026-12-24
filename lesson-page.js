@@ -79,6 +79,61 @@ async function start(){
   function isTurnReadingEnabled(turnIndex){
     return lessonReadingSettings[String(turnIndex)] !== false;
   }
+  let repeatTurnIndex = null;
+  let repeatSpeechTimer = null;
+  const repeatButtons = [];
+  function stopSpeechRepeat(){
+    if (repeatSpeechTimer) clearTimeout(repeatSpeechTimer);
+    repeatSpeechTimer = null;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  }
+  function speakRepeatTurn(turnIndex){
+    if (repeatTurnIndex !== turnIndex) return;
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+      setRepeatTurn(null);
+      setStatus('ميزة القراءة الصوتية غير متاحة في هذا المتصفح.');
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(String(L.turns[turnIndex].text || ''));
+    utterance.lang = 'en-US';
+    utterance.rate = 0.88;
+    utterance.onstart = function(){ setStatus('تُقرأ الفقرة ' + (turnIndex + 1) + ' بصوت إنجليزي أمريكي.'); };
+    utterance.onend = function(){
+      if (repeatTurnIndex === turnIndex) {
+        repeatSpeechTimer = setTimeout(function(){ speakRepeatTurn(turnIndex); }, 250);
+      }
+    };
+    utterance.onerror = function(){
+      if (repeatTurnIndex === turnIndex) {
+        setRepeatTurn(null);
+        setStatus('تعذر تكرار القراءة الصوتية لهذه الفقرة على هذا الجهاز.');
+      }
+    };
+    window.speechSynthesis.speak(utterance);
+  }
+  function updateRepeatButtons(){
+    repeatButtons.forEach(function(button, index){
+      if (!button) return;
+      const active = repeatTurnIndex === index;
+      const timingAvailable = !hasAudio || Number(L.turns[index].duration) > 0;
+      button.disabled = !timingAvailable;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+      button.textContent = !timingAvailable ? 'التوقيت غير متاح' : (active ? '⏹ إيقاف التكرار' : '⟳ تكرار مستمر');
+      button.title = !timingAvailable
+        ? 'لا يمكن تكرار هذه الفقرة لأن توقيتها غير محدد في ملف الدرس'
+        : (active ? 'إيقاف التكرار المستمر لهذه الفقرة' : 'إعادة تشغيل هذه الفقرة باستمرار حتى إيقافه يدوياً');
+    });
+  }
+  function setRepeatTurn(turnIndex){
+    const nextTurn = Number.isInteger(turnIndex) ? turnIndex : null;
+    if (!hasAudio && repeatTurnIndex !== nextTurn) stopSpeechRepeat();
+    repeatTurnIndex = nextTurn;
+    updateRepeatButtons();
+    if (repeatTurnIndex !== null) {
+      setStatus('التكرار المستمر مفعّل للفقرة ' + (repeatTurnIndex + 1) + '. اضغط زر إيقاف التكرار عند الانتهاء.');
+    }
+  }
   function saveTurnReadingSetting(turnIndex, enabled){
     lessonReadingSettings[String(turnIndex)] = enabled;
     allReadingSettings[String(lessonIndex)] = lessonReadingSettings;
@@ -260,6 +315,7 @@ async function start(){
       const enabled = !isTurnReadingEnabled(turnIndex);
       saveTurnReadingSetting(turnIndex, enabled);
       updateReadingToggle();
+      if (!enabled && repeatTurnIndex === turnIndex) setRepeatTurn(null);
       if (!enabled && playing && turnAt(audio.currentTime) === turnIndex) {
         audio.pause();
         setStatus('أوقفت القراءة الصوتية لهذه الفقرة.');
@@ -308,6 +364,7 @@ async function start(){
           setStatus('القراءة الصوتية متوقفة لهذه الفقرة. شغّل زر القراءة أعلى البطاقة أولاً.');
           return;
         }
+        if (repeatTurnIndex !== null && repeatTurnIndex !== turnIndex) setRepeatTurn(null);
         seekTo(turnIndex, wordIndex);
       });
       words.appendChild(span);
@@ -325,9 +382,32 @@ async function start(){
         setStatus('القراءة الصوتية متوقفة لهذه الفقرة. شغّل زر القراءة أعلى البطاقة أولاً.');
         return;
       }
+      if (repeatTurnIndex !== null && repeatTurnIndex !== turnIndex) setRepeatTurn(null);
       seekTo(turnIndex, 0);
     });
     card.appendChild(replay);
+
+    const repeatButton = document.createElement('button');
+    repeatButton.type = 'button';
+    repeatButton.className = 'repeat-toggle';
+    repeatButton.setAttribute('aria-pressed', 'false');
+    repeatButtons[turnIndex] = repeatButton;
+    updateRepeatButtons();
+    repeatButton.addEventListener('click', function(){
+      if (hasAudio && !isTurnReadingEnabled(turnIndex)) {
+        setStatus('القراءة الصوتية متوقفة لهذه الفقرة. شغّل زر القراءة أعلى البطاقة أولاً.');
+        return;
+      }
+      if (repeatTurnIndex === turnIndex) {
+        setRepeatTurn(null);
+        setStatus('أُوقف التكرار المستمر. يمكنك متابعة التشغيل العادي.');
+        return;
+      }
+      setRepeatTurn(turnIndex);
+      if (hasAudio) seekTo(turnIndex, 0);
+      else speakRepeatTurn(turnIndex);
+    });
+    card.appendChild(repeatButton);
     turnsRoot.appendChild(card);
     turnEls.push(card);
   });
@@ -443,6 +523,23 @@ async function start(){
   });
   audio.addEventListener('timeupdate', function(){
     markAt(audio.currentTime);
+    if (playing && repeatTurnIndex !== null) {
+      const repeatDuration = Number(L.turns[repeatTurnIndex].duration) || 0;
+      if (!isTurnReadingEnabled(repeatTurnIndex) || !repeatDuration ||
+          turnAt(audio.currentTime) !== repeatTurnIndex) {
+        setRepeatTurn(null);
+      } else {
+        const repeatEnd = starts[repeatTurnIndex] + repeatDuration;
+        if (audio.currentTime >= repeatEnd - 0.06) {
+          audio.currentTime = starts[repeatTurnIndex] + 0.01;
+          paragraphStopIndex = repeatTurnIndex;
+          completedParagraph = null;
+          lastMark = '';
+          markAt(audio.currentTime);
+          return;
+        }
+      }
+    }
     if (playing && $('reading-mode').value === 'paragraph' && paragraphStopIndex !== null) {
       const end = starts[paragraphStopIndex] + (Number(L.turns[paragraphStopIndex].duration) || 0);
       if (audio.currentTime >= end) {
@@ -483,6 +580,7 @@ async function start(){
     }
   });
   $('stop').addEventListener('click', function(){
+    setRepeatTurn(null);
     audio.pause();
     audio.currentTime = 0;
     playing = false;
@@ -494,8 +592,14 @@ async function start(){
     wordEls.forEach(function(list){ list.forEach(function(el){ el.classList.remove('read', 'now'); }); });
     turnEls.forEach(function(el){ el.classList.remove('active'); });
   });
-  $('next').addEventListener('click', function(){ seekTo(Math.min(turnAt(audio.currentTime) + 1, L.turns.length - 1), 0); });
-  $('prev').addEventListener('click', function(){ seekTo(Math.max(turnAt(audio.currentTime) - 1, 0), 0); });
+  $('next').addEventListener('click', function(){
+    setRepeatTurn(null);
+    seekTo(Math.min(turnAt(audio.currentTime) + 1, L.turns.length - 1), 0);
+  });
+  $('prev').addEventListener('click', function(){
+    setRepeatTurn(null);
+    seekTo(Math.max(turnAt(audio.currentTime) - 1, 0), 0);
+  });
   $('rate').addEventListener('input', function(event){ audio.playbackRate = Number(event.target.value); });
   $('reading-mode').addEventListener('change', function(){
     paragraphStopIndex = $('reading-mode').value === 'paragraph' && !audio.paused ? turnAt(audio.currentTime) : null;

@@ -22,6 +22,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
 <main><div id="series-list"></div></main>
 <footer>ابدأ من الدرس الأول وتقدّم بالترتيب. تُضاف ملفات الصوت إلى الدروس تباعاً عند تجهيزها.</footer>
 <script src="./lessons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
+<script src="./cloud-sync.js" defer></script>
+
 <script>
 const params=new URLSearchParams(location.search),id=params.get('id')||'';
 const list=document.getElementById('series-list');
