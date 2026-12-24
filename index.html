@@ -22,6 +22,9 @@ main{max-width:1050px;margin:auto;padding:10px 20px 48px}.section-head{display:f
 <main><section id="series-section"><div class="section-head"><div><h2>سلاسل التعلّم</h2><p>مسارات متتابعة تجمع الدروس في موضوع واحد.</p></div></div><div id="series-list" class="series-grid"></div></section><section id="library-section"><div class="section-head"><div><h2>مكتبة الدروس</h2><p>جميع الموضوعات والدروس المتاحة في مكان واحد.</p></div><span id="network">جارٍ التحقق…</span></div><div id="lessons"></div><div id="empty">تعذر تحميل قائمة الدروس. اتصل بالإنترنت ثم أعد المحاولة، أو افتح الموقع بعد أن تكون قد زرت الصفحة الرئيسية سابقاً.</div></section></main>
 <footer>Ayshan's Method for Learning English · مكتبة تدريبية قابلة للإضافة والتوسّع</footer>
 <script src="./lessons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
+<script src="./cloud-sync.js" defer></script>
+
 <script>
 const list=document.getElementById('lessons'),empty=document.getElementById('empty'),network=document.getElementById('network'),seriesList=document.getElementById('series-list');
 function updateNetwork(){network.textContent=navigator.onLine?'متصل بالإنترنت':'وضع عدم الاتصال';}
