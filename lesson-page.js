@@ -480,9 +480,10 @@ async function start(){
     if (activeWord) activeWord.scrollIntoView({block:'center', behavior:'smooth'});
   }
   function animationTick(){
-    // Check the repeat boundary before painting the current word so the
-    // highlight never jumps to the next paragraph during a repeat cycle.
-    if (!checkRepeatedAudio()) markAt(audio.currentTime);
+    // Do not paint a stale currentTime while the browser is completing a seek.
+    // Check the repeat boundary before painting so the highlight stays in the
+    // selected paragraph throughout each repeat cycle.
+    if (!audio.seeking && !checkRepeatedAudio()) markAt(audio.currentTime);
     if (playing) raf = requestAnimationFrame(animationTick);
   }
   function playAudio(){
@@ -507,7 +508,6 @@ async function start(){
     paragraphStopIndex = ti;
     completedParagraph = null;
     lastMark = '';
-    markAt(audio.currentTime);
     playAudio();
   }
 
@@ -526,6 +526,8 @@ async function start(){
   function restartRepeatedAudio(){
     const repeatIndex = repeatTurnIndex;
     if (repeatIndex === null || !hasAudio) return false;
+    // During a seek, currentTime may still refer to the previous position.
+    if (audio.seeking) return false;
     if (!isTurnReadingEnabled(repeatIndex)) {
       setRepeatTurn(null);
       return false;
@@ -540,7 +542,6 @@ async function start(){
     paragraphStopIndex = repeatIndex;
     completedParagraph = null;
     lastMark = '';
-    markAt(audio.currentTime);
     if (audio.paused) {
       const result = audio.play();
       if (result && typeof result.catch === 'function') {
@@ -581,14 +582,17 @@ async function start(){
     return false;
   }
 
-  audio.addEventListener('seeking', function(){
-    // Scrubbing outside the repeated paragraph ends repeat mode.
+  audio.addEventListener('seeked', function(){
+    // Check the destination only after the browser has completed the seek.
+    // The "seeking" event can still expose the old currentTime and cancel an
+    // internal rewind at the end of every repeated paragraph.
     if (repeatTurnIndex !== null && turnAt(audio.currentTime) !== repeatTurnIndex) {
       setRepeatTurn(null);
     }
+    markAt(audio.currentTime);
   });
   audio.addEventListener('timeupdate', function(){
-    if (checkRepeatedAudio()) return;
+    if (audio.seeking || checkRepeatedAudio()) return;
     markAt(audio.currentTime);
     if (playing && $('reading-mode').value === 'paragraph' && paragraphStopIndex !== null) {
       const end = starts[paragraphStopIndex] + (Number(L.turns[paragraphStopIndex].duration) || 0);

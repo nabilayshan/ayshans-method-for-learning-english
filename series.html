@@ -45,7 +45,10 @@ lessons.forEach(item=>{
  const title=document.createElement('strong');title.textContent=item.title;
  const sub=document.createElement('small');sub.textContent=item.subtitle||'استمع واقرأ وتدرّب';
  details.append(title,sub);
- const state=document.createElement('span');state.className='state'+(item.audio?'':' pending');state.textContent=item.audio?'الصوت متاح':'النص متاح · الصوت لاحقاً';
+ const state=document.createElement('span');state.className='state'+(item.audio?'':' pending');
+ state.textContent=item.audio?'الصوت مربوط':'الصوت غير مضاف';
+ if(item.audio){state.title='ملف الصوت المرتبط: '+item.audio;state.setAttribute('aria-label','الصوت مربوط بالملف '+item.audio);}
+ else{state.title='لم يُربط ملف MP3 بهذا الدرس بعد.';}
  const arrow=document.createElement('span');arrow.className='arrow';arrow.textContent='←';
  a.append(n,details,state,arrow);list.append(a);
 });
