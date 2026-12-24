@@ -80,21 +80,55 @@ async function start(){
     return lessonReadingSettings[String(turnIndex)] !== false;
   }
   let repeatTurnIndex = null;
+  let repeatSpeechTimer = null;
   const repeatButtons = [];
+  function stopSpeechRepeat(){
+    if (repeatSpeechTimer) clearTimeout(repeatSpeechTimer);
+    repeatSpeechTimer = null;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  }
+  function speakRepeatTurn(turnIndex){
+    if (repeatTurnIndex !== turnIndex) return;
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+      setRepeatTurn(null);
+      setStatus('ميزة القراءة الصوتية غير متاحة في هذا المتصفح.');
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(String(L.turns[turnIndex].text || ''));
+    utterance.lang = 'en-US';
+    utterance.rate = 0.88;
+    utterance.onstart = function(){ setStatus('تُقرأ الفقرة ' + (turnIndex + 1) + ' بصوت إنجليزي أمريكي.'); };
+    utterance.onend = function(){
+      if (repeatTurnIndex === turnIndex) {
+        repeatSpeechTimer = setTimeout(function(){ speakRepeatTurn(turnIndex); }, 250);
+      }
+    };
+    utterance.onerror = function(){
+      if (repeatTurnIndex === turnIndex) {
+        setRepeatTurn(null);
+        setStatus('تعذر تكرار القراءة الصوتية لهذه الفقرة على هذا الجهاز.');
+      }
+    };
+    window.speechSynthesis.speak(utterance);
+  }
   function updateRepeatButtons(){
     repeatButtons.forEach(function(button, index){
       if (!button) return;
       const active = repeatTurnIndex === index;
+      const timingAvailable = !hasAudio || Number(L.turns[index].duration) > 0;
+      button.disabled = !timingAvailable;
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', String(active));
-      button.textContent = active ? '⏹ إيقاف التكرار' : '⟳ تكرار مستمر';
-      button.title = active
-        ? 'إيقاف التكرار المستمر لهذه الفقرة'
-        : 'إعادة تشغيل هذه الفقرة باستمرار حتى إيقافه يدوياً';
+      button.textContent = !timingAvailable ? 'التوقيت غير متاح' : (active ? '⏹ إيقاف التكرار' : '⟳ تكرار مستمر');
+      button.title = !timingAvailable
+        ? 'لا يمكن تكرار هذه الفقرة لأن توقيتها غير محدد في ملف الدرس'
+        : (active ? 'إيقاف التكرار المستمر لهذه الفقرة' : 'إعادة تشغيل هذه الفقرة باستمرار حتى إيقافه يدوياً');
     });
   }
   function setRepeatTurn(turnIndex){
-    repeatTurnIndex = Number.isInteger(turnIndex) ? turnIndex : null;
+    const nextTurn = Number.isInteger(turnIndex) ? turnIndex : null;
+    if (!hasAudio && repeatTurnIndex !== nextTurn) stopSpeechRepeat();
+    repeatTurnIndex = nextTurn;
     updateRepeatButtons();
     if (repeatTurnIndex !== null) {
       setStatus('التكرار المستمر مفعّل للفقرة ' + (repeatTurnIndex + 1) + '. اضغط زر إيقاف التكرار عند الانتهاء.');
@@ -356,12 +390,11 @@ async function start(){
     const repeatButton = document.createElement('button');
     repeatButton.type = 'button';
     repeatButton.className = 'repeat-toggle';
-    repeatButton.hidden = !hasAudio;
     repeatButton.setAttribute('aria-pressed', 'false');
     repeatButtons[turnIndex] = repeatButton;
     updateRepeatButtons();
     repeatButton.addEventListener('click', function(){
-      if (!isTurnReadingEnabled(turnIndex)) {
+      if (hasAudio && !isTurnReadingEnabled(turnIndex)) {
         setStatus('القراءة الصوتية متوقفة لهذه الفقرة. شغّل زر القراءة أعلى البطاقة أولاً.');
         return;
       }
@@ -371,7 +404,8 @@ async function start(){
         return;
       }
       setRepeatTurn(turnIndex);
-      seekTo(turnIndex, 0);
+      if (hasAudio) seekTo(turnIndex, 0);
+      else speakRepeatTurn(turnIndex);
     });
     card.appendChild(repeatButton);
     turnsRoot.appendChild(card);
