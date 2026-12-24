@@ -581,6 +581,12 @@ async function start(){
     return false;
   }
 
+  audio.addEventListener('seeking', function(){
+    // Scrubbing outside the repeated paragraph ends repeat mode.
+    if (repeatTurnIndex !== null && turnAt(audio.currentTime) !== repeatTurnIndex) {
+      setRepeatTurn(null);
+    }
+  });
   audio.addEventListener('timeupdate', function(){
     if (checkRepeatedAudio()) return;
     markAt(audio.currentTime);
