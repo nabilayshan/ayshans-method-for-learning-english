@@ -17,7 +17,7 @@ function tokenize(value){
 
 function levenshtein(a,b){
   const rows=a.length+1, cols=b.length+1;
-  const dp=Array.from({length:rows},function(){return new Uint16Array(cols);});
+  const dp=Array.from({length:rows},function(){return new Array(cols).fill(0);});
   for(let i=0;i<rows;i++)dp[i][0]=i;
   for(let j=0;j<cols;j++)dp[0][j]=j;
   for(let i=1;i<rows;i++)for(let j=1;j<cols;j++){
