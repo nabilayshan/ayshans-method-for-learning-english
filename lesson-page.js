@@ -521,25 +521,67 @@ async function start(){
     cancelAnimationFrame(raf);
     if (!audio.ended) $('play').textContent = '▶ متابعة';
   });
-  audio.addEventListener('timeupdate', function(){
+  function restartRepeatedAudio(){
+    const repeatIndex = repeatTurnIndex;
+    if (repeatIndex === null || !hasAudio) return false;
+    if (!isTurnReadingEnabled(repeatIndex)) {
+      setRepeatTurn(null);
+      return false;
+    }
+    const repeatDuration = Number(L.turns[repeatIndex].duration) || 0;
+    if (repeatDuration <= 0) {
+      setRepeatTurn(null);
+      setStatus('لا يمكن تكرار هذه الفقرة لأن توقيتها غير محدد.');
+      return false;
+    }
+    audio.currentTime = starts[repeatIndex] + 0.01;
+    paragraphStopIndex = repeatIndex;
+    completedParagraph = null;
+    lastMark = '';
     markAt(audio.currentTime);
-    if (playing && repeatTurnIndex !== null) {
-      const repeatDuration = Number(L.turns[repeatTurnIndex].duration) || 0;
-      if (!isTurnReadingEnabled(repeatTurnIndex) || !repeatDuration ||
-          turnAt(audio.currentTime) !== repeatTurnIndex) {
-        setRepeatTurn(null);
-      } else {
-        const repeatEnd = starts[repeatTurnIndex] + repeatDuration;
-        if (audio.currentTime >= repeatEnd - 0.06) {
-          audio.currentTime = starts[repeatTurnIndex] + 0.01;
-          paragraphStopIndex = repeatTurnIndex;
-          completedParagraph = null;
-          lastMark = '';
-          markAt(audio.currentTime);
-          return;
-        }
+    if (audio.paused) {
+      const result = audio.play();
+      if (result && typeof result.catch === 'function') {
+        result.catch(function(error){
+          setRepeatTurn(null);
+          setStatus('تعذرت إعادة تشغيل الفقرة: ' + (error.message || 'تحقق من ملف الصوت.'));
+        });
       }
     }
+    return true;
+  }
+
+  function checkRepeatedAudio(){
+    if (!playing || repeatTurnIndex === null || !hasAudio) return false;
+    const repeatIndex = repeatTurnIndex;
+    if (!isTurnReadingEnabled(repeatIndex)) {
+      setRepeatTurn(null);
+      return false;
+    }
+    const repeatDuration = Number(L.turns[repeatIndex].duration) || 0;
+    if (repeatDuration <= 0) {
+      setRepeatTurn(null);
+      setStatus('لا يمكن تكرار هذه الفقرة لأن توقيتها غير محدد.');
+      return false;
+    }
+    const repeatStart = starts[repeatIndex];
+    const repeatEnd = repeatStart + repeatDuration;
+    // timeupdate is throttled by browsers. Check the paragraph boundary
+    // before asking turnAt(), which would already report the next paragraph.
+    if (audio.currentTime >= repeatEnd - 0.25) {
+      restartRepeatedAudio();
+      return true;
+    }
+    // A deliberate seek outside the selected paragraph ends repeat mode.
+    if (audio.currentTime < repeatStart - 0.15) {
+      setRepeatTurn(null);
+    }
+    return false;
+  }
+
+  audio.addEventListener('timeupdate', function(){
+    if (checkRepeatedAudio()) return;
+    markAt(audio.currentTime);
     if (playing && $('reading-mode').value === 'paragraph' && paragraphStopIndex !== null) {
       const end = starts[paragraphStopIndex] + (Number(L.turns[paragraphStopIndex].duration) || 0);
       if (audio.currentTime >= end) {
@@ -553,6 +595,11 @@ async function start(){
     }
   });
   audio.addEventListener('ended', function(){
+    if (repeatTurnIndex !== null && restartRepeatedAudio()) {
+      playing = true;
+      $('play').textContent = '⏸ إيقاف مؤقت';
+      return;
+    }
     playing = false;
     completedParagraph = null;
     $('play').textContent = '▶ تشغيل من البداية';
