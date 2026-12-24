@@ -570,7 +570,7 @@ async function start(){
     const repeatEnd = repeatStart + repeatDuration;
     // timeupdate is throttled by browsers. Check the paragraph boundary
     // before asking turnAt(), which would already report the next paragraph.
-    if (audio.currentTime >= repeatEnd - 0.25) {
+    if (audio.currentTime >= repeatEnd - 0.04) {
       restartRepeatedAudio();
       return true;
     }
