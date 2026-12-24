@@ -480,7 +480,9 @@ async function start(){
     if (activeWord) activeWord.scrollIntoView({block:'center', behavior:'smooth'});
   }
   function animationTick(){
-    markAt(audio.currentTime);
+    // Check the repeat boundary before painting the current word so the
+    // highlight never jumps to the next paragraph during a repeat cycle.
+    if (!checkRepeatedAudio()) markAt(audio.currentTime);
     if (playing) raf = requestAnimationFrame(animationTick);
   }
   function playAudio(){
