@@ -210,7 +210,7 @@
         } finally {
           applyingRemote = false;
         }
-      } else if (deletedTime >= localTime && deletedTime > 0) {
+      } else if (localValue === null && deletedTime > 0) {
         snapshots[key] = { updatedAt: deletedTime, value: null };
       } else if (localValue !== null) {
         snapshots[key] = { updatedAt: localTime || Date.now(), value: localValue };
