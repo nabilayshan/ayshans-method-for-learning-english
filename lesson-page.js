@@ -490,16 +490,21 @@ async function start(){
   audio.addEventListener('timeupdate', function(){
     markAt(audio.currentTime);
     if (playing && repeatTurnIndex !== null) {
-      const repeatEnd = starts[repeatTurnIndex] + (Number(L.turns[repeatTurnIndex].duration) || 0);
-      if (audio.currentTime >= repeatEnd - 0.06) {
-        audio.currentTime = starts[repeatTurnIndex] + 0.01;
-        paragraphStopIndex = repeatTurnIndex;
-        completedParagraph = null;
-        lastMark = '';
-        markAt(audio.currentTime);
-        return;
+      const repeatDuration = Number(L.turns[repeatTurnIndex].duration) || 0;
+      if (!isTurnReadingEnabled(repeatTurnIndex) || !repeatDuration ||
+          turnAt(audio.currentTime) !== repeatTurnIndex) {
+        setRepeatTurn(null);
+      } else {
+        const repeatEnd = starts[repeatTurnIndex] + repeatDuration;
+        if (audio.currentTime >= repeatEnd - 0.06) {
+          audio.currentTime = starts[repeatTurnIndex] + 0.01;
+          paragraphStopIndex = repeatTurnIndex;
+          completedParagraph = null;
+          lastMark = '';
+          markAt(audio.currentTime);
+          return;
+        }
       }
-      if (turnAt(audio.currentTime) !== repeatTurnIndex) setRepeatTurn(null);
     }
     if (playing && $('reading-mode').value === 'paragraph' && paragraphStopIndex !== null) {
       const end = starts[paragraphStopIndex] + (Number(L.turns[paragraphStopIndex].duration) || 0);
