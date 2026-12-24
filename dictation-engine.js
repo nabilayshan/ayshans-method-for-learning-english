@@ -127,8 +127,8 @@ function compare(expectedText,typedText){
   operations.reverse();
   const counts={correct:0,spelling:0,wrong:0,missing:0,extra:0,expectedWords:expected.length,typedWords:typed.length};
   operations.forEach(function(op){counts[op.kind]++;});
-  const earned=counts.correct+counts.spelling*0.5;
-  const score=expected.length?Math.round(earned/expected.length*100):(typed.length?0:100);
+  const earned=Math.max(0,counts.correct+counts.spelling*0.5-counts.extra*0.5);
+  const score=expected.length?Math.max(0,Math.min(100,Math.round(earned/expected.length*100))):(typed.length?0:100);
   return {
     expectedText:String(expectedText||''),
     typedText:String(typedText||''),
