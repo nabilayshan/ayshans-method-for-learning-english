@@ -412,6 +412,76 @@ async function start(){
     });
     card.appendChild(words);
 
+    const dictationToggle=document.createElement('button');
+    dictationToggle.type='button';
+    dictationToggle.className='dictation-launch';
+    dictationToggle.textContent='✍ اختبر نفسك الآن';
+    dictationToggle.setAttribute('aria-expanded','false');
+    dictationToggle.setAttribute('aria-controls','dictation-panel-'+turnIndex);
+    const dictationPanel=document.createElement('section');
+    dictationPanel.className='dictation-panel';
+    dictationPanel.id='dictation-panel-'+turnIndex;
+    dictationPanel.hidden=true;
+    dictationPanel.setAttribute('aria-label','اختبار الاستماع والكتابة للفقرة '+(turnIndex+1));
+
+    const dictationHead=document.createElement('div');
+    dictationHead.className='dictation-panel-head';
+    const dictationTitle=document.createElement('strong');
+    dictationTitle.textContent='اختبار الاستماع والكتابة';
+    const hiddenBadge=document.createElement('span');
+    hiddenBadge.className='dictation-hidden-badge';
+    hiddenBadge.textContent='النص الأصلي مخفي';
+    dictationHead.append(dictationTitle,hiddenBadge);
+
+    const dictationHint=document.createElement('p');
+    dictationHint.className='dictation-hint';
+    dictationHint.textContent='استمع إلى الفقرة دون النظر إلى نصها، ثم اكتب ما تسمعه. يمكنك إعادة الاستماع قبل إظهار النتيجة.';
+
+    const dictationListen=document.createElement('button');
+    dictationListen.type='button';
+    dictationListen.className='dictation-listen';
+    dictationListen.textContent=hasAudio?'▶ استمع إلى الفقرة':'🔊 انطق الفقرة';
+
+    const dictationTextarea=document.createElement('textarea');
+    dictationTextarea.className='dictation-input';
+    dictationTextarea.rows=4;
+    dictationTextarea.dir='ltr';
+    dictationTextarea.lang='en';
+    dictationTextarea.spellcheck=false;
+    dictationTextarea.autocapitalize='off';
+    dictationTextarea.placeholder='Type the sentence you hear here…';
+
+    const dictationActions=document.createElement('div');
+    dictationActions.className='dictation-actions';
+    const dictationSubmit=document.createElement('button');
+    dictationSubmit.type='button';
+    dictationSubmit.className='dictation-submit';
+    dictationSubmit.textContent='انظر نتيجتك الآن';
+    const dictationClear=document.createElement('button');
+    dictationClear.type='button';
+    dictationClear.className='dictation-clear';
+    dictationClear.textContent='مسح الإجابة';
+    const dictationClose=document.createElement('button');
+    dictationClose.type='button';
+    dictationClose.className='dictation-close';
+    dictationClose.textContent='إخفاء الاختبار وإظهار النص';
+    dictationActions.append(dictationSubmit,dictationClear,dictationClose);
+
+    const dictationResult=document.createElement('div');
+    dictationResult.className='dictation-result';
+    dictationResult.hidden=true;
+    dictationPanel.append(dictationHead,dictationHint,dictationListen,dictationTextarea,dictationActions,dictationResult);
+    card.append(dictationToggle,dictationPanel);
+    dictationCards[turnIndex]={card:card,words:words,panel:dictationPanel,toggle:dictationToggle,
+      readingToggle:readingToggle,replay:null,repeatButton:null,listen:dictationListen,
+      textarea:dictationTextarea,result:dictationResult,submit:dictationSubmit,clear:dictationClear,close:dictationClose};
+    dictationToggle.addEventListener('click',function(){toggleDictation(turnIndex);});
+    dictationClose.addEventListener('click',function(){toggleDictation(turnIndex,false);});
+    dictationListen.addEventListener('click',function(){listenToDictationTurn(turnIndex);});
+    dictationSubmit.addEventListener('click',function(){renderDictationResult(turnIndex);});
+    dictationClear.addEventListener('click',function(){dictationTextarea.value='';dictationResult.hidden=true;});
+    dictationTextarea.addEventListener('input',function(){dictationResult.hidden=true;});
+
     const replay = document.createElement('button');
     replay.className = 'replay';
     if (!hasAudio) replay.hidden = true;
@@ -425,6 +495,7 @@ async function start(){
       seekTo(turnIndex, 0);
     });
     card.appendChild(replay);
+    dictationCards[turnIndex].replay=replay;
 
     const repeatButton = document.createElement('button');
     repeatButton.type = 'button';
@@ -447,6 +518,7 @@ async function start(){
       else speakRepeatTurn(turnIndex);
     });
     card.appendChild(repeatButton);
+    dictationCards[turnIndex].repeatButton=repeatButton;
     turnsRoot.appendChild(card);
     turnEls.push(card);
   });
@@ -675,6 +747,241 @@ async function start(){
     completedParagraph = null;
     $('play').textContent = '▶ تشغيل من البداية';
   });
+  function syncDictationButtons(){
+    dictationCards.forEach(function(entry,index){
+      if(!entry||!entry.listen)return;
+      const active=dictationTurnIndex===index&&playing;
+      const complete=dictationTurnIndex===index&&completedParagraph===index&&!playing;
+      entry.listen.textContent=active?'⏸ إيقاف الاستماع':(complete?'↻ استمع مرة أخرى':(hasAudio?'▶ استمع إلى الفقرة':'🔊 انطق الفقرة'));
+      entry.listen.setAttribute('aria-pressed',String(active));
+    });
+  }
+
+  function closeDictation(index){
+    const entry=dictationCards[index];
+    if(!entry)return;
+    if(dictationTurnIndex===index){
+      if(hasAudio&&playing)audio.pause();
+      if(!hasAudio&&'speechSynthesis'in window)window.speechSynthesis.cancel();
+      dictationTurnIndex=null;
+      completedParagraph=null;
+    }
+    entry.words.hidden=false;
+    entry.panel.hidden=true;
+    entry.card.classList.remove('dictation-active');
+    entry.toggle.textContent='✍ اختبر نفسك الآن';
+    entry.toggle.setAttribute('aria-expanded','false');
+    entry.readingToggle.hidden=!hasAudio;
+    if(entry.replay)entry.replay.hidden=!hasAudio;
+    if(entry.repeatButton)entry.repeatButton.hidden=false;
+    syncDictationButtons();
+  }
+
+  function toggleDictation(index,forceOpen){
+    const entry=dictationCards[index];
+    if(!entry)return;
+    const open=typeof forceOpen==='boolean'?forceOpen:entry.panel.hidden;
+    if(!open){closeDictation(index);return;}
+    dictationCards.forEach(function(other,otherIndex){
+      if(otherIndex!==index&&other&&!other.panel.hidden)closeDictation(otherIndex);
+    });
+    if(playing)audio.pause();
+    if(repeatTurnIndex!==null)setRepeatTurn(null);
+    if(currentBubble&&currentBubble.isConnected){
+      currentBubble.remove();currentBubble=null;currentSelection='';currentTranslation='';translationRequestId++;
+    }
+    dictationTurnIndex=index;
+    completedParagraph=null;
+    entry.words.hidden=true;
+    entry.panel.hidden=false;
+    entry.card.classList.add('dictation-active');
+    entry.toggle.textContent='إخفاء الاختبار وإظهار النص';
+    entry.toggle.setAttribute('aria-expanded','true');
+    entry.readingToggle.hidden=true;
+    if(entry.replay)entry.replay.hidden=true;
+    if(entry.repeatButton)entry.repeatButton.hidden=true;
+    syncDictationButtons();
+    setStatus('النص مخفي. استمع إلى الفقرة ثم اكتب ما سمعته في المساحة الفارغة.');
+  }
+
+  function listenToDictationTurn(index){
+    const entry=dictationCards[index];
+    if(!entry)return;
+    if(!isTurnReadingEnabled(index)){
+      setStatus('القراءة الصوتية متوقفة لهذه الفقرة. أعد تفعيلها قبل اختبار الاستماع.');
+      return;
+    }
+    if(hasAudio&&dictationTurnIndex===index&&playing){
+      audio.pause();
+      setStatus('أُوقف الاستماع مؤقتاً. اضغط زر الاستماع للبدء من جديد.');
+      return;
+    }
+    if(!hasAudio){
+      dictationTurnIndex=index;
+      speakText(String(L.turns[index].text||''));
+      setStatus('استمع إلى النطق، ثم اكتب ما سمعته.');
+      return;
+    }
+    setRepeatTurn(null);
+    dictationTurnIndex=index;
+    paragraphStopIndex=index;
+    completedParagraph=null;
+    audio.currentTime=getTurnStart(index)+0.01;
+    lastMark='';
+    markAt(audio.currentTime);
+    playAudio();
+  }
+
+  function appendDiffLine(parent,label,parts){
+    const row=document.createElement('div');
+    row.className='dictation-char-line';
+    const caption=document.createElement('span');
+    caption.className='dictation-char-label';
+    caption.textContent=label;
+    const content=document.createElement('span');
+    content.className='dictation-char-content';
+    (parts||[]).forEach(function(part){
+      const span=document.createElement('span');
+      span.className='dictation-char '+(part.type==='same'?'is-same':(part.type==='missing'?'is-missing':'is-extra'));
+      span.textContent=part.text;
+      content.appendChild(span);
+    });
+    if(!content.textContent)content.textContent='—';
+    row.append(caption,content);
+    parent.appendChild(row);
+  }
+
+  function renderDictationResult(index){
+    const entry=dictationCards[index];
+    if(!entry)return;
+    const core=window.AyshanDictationCore;
+    if(!core||typeof core.compare!=='function'){
+      setStatus('تعذر تحميل أداة تصحيح اختبار الاستماع. حدّث الصفحة ثم حاول مجدداً.');
+      return;
+    }
+    if(dictationTurnIndex===index&&playing)audio.pause();
+    const comparison=core.compare(String(L.turns[index].text||''),entry.textarea.value);
+    const counts=comparison.counts;
+    entry.result.replaceChildren();
+    entry.result.hidden=false;
+
+    const head=document.createElement('div');
+    head.className='dictation-result-head';
+    const score=document.createElement('div');
+    score.className='dictation-score';
+    score.textContent=String(comparison.score)+'%';
+    const intro=document.createElement('div');
+    intro.className='dictation-result-intro';
+    const title=document.createElement('strong');
+    title.textContent=comparison.perfect?'ممتاز! إجابة مطابقة للنص.':'نتيجة اختبارك';
+    const details=document.createElement('p');
+    details.textContent='كتبت '+counts.typedWords+' كلمة من أصل '+counts.expectedWords+' كلمة في الفقرة.';
+    intro.append(title,details);
+    head.append(score,intro);
+    entry.result.appendChild(head);
+
+    const bar=document.createElement('div');
+    bar.className='dictation-score-track';
+    const fill=document.createElement('div');
+    fill.className='dictation-score-fill';
+    fill.style.width=comparison.score+'%';
+    bar.appendChild(fill);
+    entry.result.appendChild(bar);
+
+    const stats=document.createElement('div');
+    stats.className='dictation-stats';
+    [['صحيح',counts.correct,'stat-correct'],['خطأ إملائي',counts.spelling,'stat-spelling'],
+     ['كلمة غير صحيحة',counts.wrong,'stat-wrong'],['كلمات ناقصة',counts.missing,'stat-missing'],
+     ['كلمات زائدة',counts.extra,'stat-extra']].forEach(function(item){
+      const chip=document.createElement('div');
+      chip.className='dictation-stat '+item[2];
+      const number=document.createElement('strong');
+      number.textContent=String(item[1]);
+      const label=document.createElement('span');
+      label.textContent=item[0];
+      chip.append(number,label);
+      stats.appendChild(chip);
+    });
+    entry.result.appendChild(stats);
+
+    const feedback=document.createElement('p');
+    feedback.className='dictation-feedback';
+    if(comparison.perfect)feedback.textContent='أحسنت. التقطت الكلمات وكتبتها كما وردت في التسجيل.';
+    else if(comparison.score>=85)feedback.textContent='نتيجة جيدة جداً. راجع المواضع المعلّمة لتحسين الدقة الإملائية والاستماع.';
+    else if(comparison.score>=65)feedback.textContent='أداء جيد كبداية. ركّز على الكلمات الناقصة والأصوات التي لم تلتقطها.';
+    else feedback.textContent='أعد الاستماع على أجزاء قصيرة، وانتبه إلى نهايات الكلمات وترتيبها.';
+    entry.result.appendChild(feedback);
+
+    const review=document.createElement('section');
+    review.className='dictation-review';
+    const reviewTitle=document.createElement('h4');
+    reviewTitle.textContent='إجابتك مع العلامات';
+    const typedLine=document.createElement('p');
+    typedLine.className='dictation-typed-line';
+    comparison.operations.forEach(function(op){
+      if(!op.actual)return;
+      const span=document.createElement('span');
+      span.className='dictation-token '+({correct:'token-correct',spelling:'token-spelling',wrong:'token-wrong',extra:'token-extra'}[op.kind]||'');
+      span.textContent=op.actual;
+      typedLine.append(span,document.createTextNode(' '));
+    });
+    if(!typedLine.textContent.trim())typedLine.textContent='لم تكتب أي كلمات.';
+    review.append(reviewTitle,typedLine);
+    entry.result.appendChild(review);
+
+    const corrections=comparison.operations.filter(function(op){return op.kind!=='correct';});
+    const correctionSection=document.createElement('section');
+    correctionSection.className='dictation-corrections';
+    const correctionTitle=document.createElement('h4');
+    correctionTitle.textContent=corrections.length?'التصحيحات خطوة بخطوة':'لا توجد أخطاء تحتاج إلى تصحيح';
+    correctionSection.appendChild(correctionTitle);
+    corrections.forEach(function(op){
+      const item=document.createElement('div');
+      item.className='dictation-correction dictation-correction-'+op.kind;
+      const badge=document.createElement('span');
+      badge.className='dictation-correction-badge';
+      const body=document.createElement('div');
+      body.className='dictation-correction-body';
+      if(op.kind==='missing'){
+        badge.textContent='كلمة ناقصة';body.textContent='لم تكتب الكلمة: '+op.expected;
+      }else if(op.kind==='extra'){
+        badge.textContent='كلمة زائدة';body.textContent='كتبت كلمة غير موجودة في النص: '+op.actual;
+      }else if(op.kind==='spelling'){
+        badge.textContent='حروف غير دقيقة';
+        const heading=document.createElement('p');
+        heading.textContent='قريب من الصحيح، لكن توجد حروف ناقصة أو زائدة أو بترتيب مختلف.';
+        body.appendChild(heading);
+        appendDiffLine(body,'الصحيح',op.characterDiff&&op.characterDiff.expected);
+        appendDiffLine(body,'كتابتك',op.characterDiff&&op.characterDiff.typed);
+      }else{
+        badge.textContent='كلمة غير صحيحة';body.textContent='كتبت: '+op.actual+' — والصحيح: '+op.expected;
+      }
+      item.append(badge,body);
+      correctionSection.appendChild(item);
+    });
+    entry.result.appendChild(correctionSection);
+
+    const model=document.createElement('details');
+    model.className='dictation-model-answer';
+    const modelSummary=document.createElement('summary');
+    modelSummary.textContent='اعرض النص الصحيح كاملاً';
+    const modelText=document.createElement('p');
+    modelText.textContent=String(L.turns[index].text||'');
+    model.append(modelSummary,modelText);
+    entry.result.appendChild(model);
+
+    updateLessonRecord(function(record){
+      if(!Array.isArray(record.dictationAttempts))record.dictationAttempts=[];
+      record.dictationAttempts.push({
+        id:'dictation-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),
+        turnIndex:index,score:comparison.score,counts:counts,
+        typedText:entry.textarea.value,createdAt:Date.now()
+      });
+      record.dictationAttempts=record.dictationAttempts.slice(-30);
+    });
+    setStatus('ظهرت النتيجة والتصحيحات، وحُفظت المحاولة ضمن تقدم هذا الدرس.');
+  }
+
   audio.addEventListener('loadstart', function(){ $('player-hint').textContent = 'يتم تجهيز بيانات التشغيل الأولية؛ لا يلزم تنزيل الملف كاملاً قبل الاستماع.'; });
   audio.addEventListener('loadedmetadata',function(){
     calibrateTimingToAudio();
