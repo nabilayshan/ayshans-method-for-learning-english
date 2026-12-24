@@ -581,6 +581,13 @@ async function start(){
     return false;
   }
 
+  audio.addEventListener('seeking', function(){
+    // Scrubbing the native player outside the repeated paragraph cancels
+    // the loop. Internal loop restarts stay inside the selected paragraph.
+    if (repeatTurnIndex !== null && turnAt(audio.currentTime) !== repeatTurnIndex) {
+      setRepeatTurn(null);
+    }
+  });
   audio.addEventListener('timeupdate', function(){
     if (checkRepeatedAudio()) return;
     markAt(audio.currentTime);
