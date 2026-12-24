@@ -93,6 +93,7 @@
       '<input id="cloud-sync-email" name="email" type="email" autocomplete="email" required placeholder="name@example.com">',
       '<button class="cloud-action" id="cloud-sync-send" type="submit">إرسال رابط تسجيل الدخول</button>',
       '<p class="cloud-note">سنرسل رابطاً آمناً إلى بريدك. لا تحتاج إلى إنشاء كلمة مرور هنا.</p>',
+      '<p class="cloud-note">للسماح بعودة الرابط، أضف عنوان الموقع في <a href="https://supabase.com/dashboard/project/iiexnzazcxvezqokhake/auth/url-configuration" target="_blank" rel="noopener">إعدادات روابط Auth في Supabase</a>.</p>',
       '</form>',
       '<div id="cloud-sync-account" hidden><div id="cloud-sync-email-label"></div><div class="cloud-actions"><button type="button" class="cloud-action" id="cloud-sync-now">مزامنة الآن</button><button type="button" class="cloud-action" id="cloud-sync-signout">تسجيل الخروج</button></div></div>',
       '<p id="cloud-sync-status" aria-live="polite">يتم إعداد الحفظ السحابي…</p>',
@@ -123,7 +124,7 @@
       button.disabled = true;
       button.textContent = 'جارٍ إرسال الرابط…';
       try {
-        const redirectTo = new URL('./index.html', window.location.href).href;
+        const redirectTo = 'https://ayshans-method-for-learning-english.vercel.app/index.html';
         const result = await supabaseClient.auth.signInWithOtp({
           email: email,
           options: { emailRedirectTo: redirectTo }
