@@ -587,7 +587,7 @@ async function start(){
     turnEls.forEach(function(el, i){ el.classList.toggle('active', i === turnIndex); });
     $('status').textContent = 'الفقرة ' + (turnIndex + 1) + ' / ' + L.turns.length;
     const activeWord = wordEls[turnIndex] && wordEls[turnIndex][wordIndex];
-    if (activeWord) activeWord.scrollIntoView({block:'center', behavior:'smooth'});
+    if(activeWord&&(!dictationCards[turnIndex]||dictationCards[turnIndex].panel.hidden))activeWord.scrollIntoView({block:'center',behavior:'smooth'});
   }
   function animationTick(){
     if(!audio.seeking&&!checkRepeatedAudio()&&!checkDictationBoundary())markAt(audio.currentTime);
@@ -597,7 +597,7 @@ async function start(){
     if (!hasAudio) { setStatus('الصوت سيُضاف إلى هذا الدرس لاحقاً؛ يمكنك متابعة القراءة والتدريب حالياً.'); return; }
     if(dictationTurnIndex!==null){
       paragraphStopIndex=dictationTurnIndex;
-      if(completedParagraph===dictationTurnIndex){
+      if(completedParagraph===dictationTurnIndex||turnAt(audio.currentTime)!==dictationTurnIndex){
         audio.currentTime=getTurnStart(dictationTurnIndex)+0.01;
         completedParagraph=null;
       }
@@ -724,9 +724,10 @@ async function start(){
   });
   audio.addEventListener('timeupdate', function(){
     if (audio.seeking || checkRepeatedAudio()) return;
+    if(playing&&dictationTurnIndex!==null&&checkDictationBoundary())return;
     markAt(audio.currentTime);
     if(playing&&dictationTurnIndex!==null){
-      checkDictationBoundary();
+      // The boundary was already checked above; keep the one-paragraph dictation stop active.
     }else if(playing&&$('reading-mode').value==='paragraph'&&paragraphStopIndex!==null){
       const start=getTurnStart(paragraphStopIndex),end=start+getTurnDuration(paragraphStopIndex);
       if(audio.currentTime>=end-0.015){
@@ -797,7 +798,7 @@ async function start(){
     entry.card.classList.add('dictation-active');
     entry.toggle.textContent='إخفاء الاختبار وإظهار النص';
     entry.toggle.setAttribute('aria-expanded','true');
-    entry.readingToggle.hidden=true;
+    entry.readingToggle.hidden=!hasAudio;
     if(entry.replay)entry.replay.hidden=true;
     if(entry.repeatButton)entry.repeatButton.hidden=true;
     syncDictationButtons();
