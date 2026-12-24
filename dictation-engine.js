@@ -74,7 +74,7 @@ function isLikelySpellingError(expected,actual){
 function compare(expectedText,typedText){
   const expected=tokenize(expectedText),typed=tokenize(typedText);
   const rows=expected.length+1,cols=typed.length+1;
-  const dp=Array.from({length:rows},function(){return new Uint16Array(cols);});
+  const dp=Array.from({length:rows},function(){return new Array(cols).fill(0);});
   for(let i=0;i<rows;i++)dp[i][0]=i;
   for(let j=0;j<cols;j++)dp[0][j]=j;
   for(let i=1;i<rows;i++)for(let j=1;j<cols;j++){
