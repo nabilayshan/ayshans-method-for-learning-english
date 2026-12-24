@@ -55,6 +55,61 @@ select{background:#203847;color:var(--text);border:1px solid #86dcf444;border-ra
 .replay{font-size:11px;padding:4px 9px;margin-top:6px}
 .repeat-toggle{font-size:11px;padding:4px 9px;margin:6px 7px 0 0;border-color:#73d5c288;color:#b7f3df;background:#17333b}
 .repeat-toggle.is-active{background:#1b5b43;border-color:#39dc83;color:#e1fff0;box-shadow:0 0 0 2px #39dc8322}
+.dictation-launch{display:flex;width:100%;justify-content:center;margin:12px 0 4px;padding:10px 13px;background:#163b3b;border:1px solid #73d5c288;color:#baf4e6;font-size:13px}
+.dictation-launch:active{transform:scale(.99)}
+.turn.dictation-active{border-color:#73d5c2aa;box-shadow:0 0 0 2px #73d5c222}
+.dictation-panel{margin-top:10px;padding:13px;border:1px solid #73d5c277;border-radius:13px;background:linear-gradient(145deg,#183a43,#10212d);display:grid;gap:10px}
+.dictation-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dictation-panel-head strong{font-size:14px;color:#e9fffa}
+.dictation-hidden-badge{font-size:10px;color:#a9f1d6;background:#1c5345;border:1px solid #65d5a555;border-radius:99px;padding:3px 8px}
+.dictation-hint{font-size:12px;color:#b5c8ce;margin:0}
+.dictation-listen{justify-self:start;background:#216d71;border-color:#73d5c2;color:#f0fffc}
+.dictation-input{display:block;width:100%;min-height:128px;padding:12px;border:1px solid #75cbb477;border-radius:10px;background:#08151e;color:#f2fbfc;font:16px/1.8 system-ui,"Segoe UI",sans-serif;text-align:left;direction:ltr;resize:vertical;outline:none}
+.dictation-input:focus{border-color:#8ce5ce;box-shadow:0 0 0 3px #73d5c222}
+.dictation-actions{display:flex;flex-wrap:wrap;gap:7px}
+.dictation-submit{background:#1d745d;border-color:#75dfb7;color:#effff8;flex:1}
+.dictation-clear{background:#273d4a}
+.dictation-close{background:#243541;color:#c8d8dc}
+.dictation-result{border-top:1px solid #ffffff20;padding-top:12px;display:grid;gap:11px}
+.dictation-result-head{display:flex;align-items:center;gap:12px}
+.dictation-score{width:64px;height:64px;flex:0 0 64px;border-radius:50%;display:grid;place-items:center;background:#144b43;border:3px solid #55d7a2;color:#eafff5;font-weight:900;font-size:17px;font-variant-numeric:tabular-nums}
+.dictation-result-intro strong{font-size:15px}
+.dictation-result-intro p{font-size:11px;color:#b5c8ce;margin:3px 0 0}
+.dictation-score-track{height:8px;border-radius:99px;background:#ffffff18;overflow:hidden}
+.dictation-score-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#e6b85e,#52d2a0);transition:width .3s ease}
+.dictation-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.dictation-stat{display:grid;gap:2px;text-align:center;padding:7px 3px;border:1px solid #ffffff18;border-radius:9px;background:#0d1d27;min-width:0}
+.dictation-stat strong{font-size:16px}
+.dictation-stat span{font-size:9px;color:#b6c7cc;line-height:1.3}
+.stat-correct strong{color:#73e0a6}.stat-spelling strong{color:#ffd17b}.stat-wrong strong{color:#ff9f92}.stat-missing strong{color:#ff7f87}.stat-extra strong{color:#bca5ff}
+.dictation-feedback{margin:0;font-size:12px;color:#d7ebe8}
+.dictation-review,.dictation-corrections{border:1px solid #ffffff18;border-radius:10px;padding:10px;background:#0d1c26}
+.dictation-review h4,.dictation-corrections h4{font-size:12px;margin:0 0 8px;color:#bfece1}
+.dictation-typed-line{margin:0;direction:ltr;text-align:left;line-height:2.1;overflow-wrap:anywhere}
+.dictation-token{display:inline-block;padding:1px 3px;border-radius:4px;margin:1px}
+.token-correct{color:#8de7ad;background:#17412f}
+.token-spelling{color:#ffe09a;background:#58421e;text-decoration:underline wavy #f1bd58}
+.token-wrong{color:#ff9e91;background:#542d30;text-decoration:underline wavy #f17872}
+.token-extra{color:#d4bdff;background:#3e315c;text-decoration:line-through}
+.dictation-corrections{display:grid;gap:8px}
+.dictation-correction{display:grid;grid-template-columns:auto 1fr;align-items:start;gap:8px;padding:8px;border-radius:8px;background:#152a35}
+.dictation-correction-badge{font-size:10px;white-space:nowrap;border-radius:99px;padding:3px 7px;background:#48313a;color:#ffd4d2}
+.dictation-correction-spelling .dictation-correction-badge{background:#59451f;color:#ffe3a2}
+.dictation-correction-extra .dictation-correction-badge{background:#40335f;color:#ded1ff}
+.dictation-correction-body{font-size:12px;direction:rtl;text-align:right;overflow-wrap:anywhere;color:#e6f0f1}
+.dictation-correction-body p{margin:0 0 5px}
+.dictation-char-line{display:flex;gap:7px;align-items:baseline;margin-top:4px;flex-wrap:wrap}
+.dictation-char-label{font-size:10px;color:#a9bdc3;min-width:48px}
+.dictation-char-content{direction:ltr;text-align:left;font-weight:800;letter-spacing:.5px}
+.dictation-char{display:inline-block;padding:0 1px;border-radius:3px}
+.dictation-char.is-same{color:#c5f1d3}
+.dictation-char.is-missing{color:#fff;background:#a83e43;text-decoration:line-through}
+.dictation-char.is-extra{color:#fff;background:#9a6622;text-decoration:underline}
+.dictation-model-answer{border:1px solid #73d5c255;border-radius:9px;padding:9px 11px;background:#102a30}
+.dictation-model-answer summary{cursor:pointer;font-size:12px;color:#b6f2df;font-weight:800}
+.dictation-model-answer p{margin:8px 0 0;direction:ltr;text-align:left;font-size:15px;line-height:1.9}
+@media(max-width:520px){.dictation-panel{padding:10px}.dictation-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.dictation-correction{grid-template-columns:1fr;gap:4px}.dictation-score{width:58px;height:58px;flex-basis:58px}}
+
 .inline-translation{position:absolute;z-index:8;min-width:170px;max-width:min(340px,calc(100% - 16px));padding:9px 11px;border:1px solid #e6c75d;border-radius:12px;background:#fff1b8;color:#17272b;box-shadow:0 8px 24px #0008;direction:rtl;text-align:right}
 .inline-translation .translation-result{display:block;width:100%;background:transparent;color:#17272b;padding:0;text-align:right;white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.55;font-weight:800}
 .inline-translation .translation-hint{display:block;color:#4d5b50;font-size:10px;margin-top:3px}
@@ -134,7 +189,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <script src="./lessons.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
 <script src="./cloud-sync.js" defer></script>
-
+<script src="./dictation-engine.js" defer></script>
 <script src="./lesson-page.js" defer></script>
 </body>
 </html>
