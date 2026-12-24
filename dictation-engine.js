@@ -78,7 +78,11 @@ function compare(expectedText,typedText){
   for(let i=0;i<rows;i++)dp[i][0]=i;
   for(let j=0;j<cols;j++)dp[0][j]=j;
   for(let i=1;i<rows;i++)for(let j=1;j<cols;j++){
-    const cost=expected[i-1].normalized===typed[j-1].normalized?0:1;
+    const cost=expected[i-1].normalized===typed[j-1].normalized
+      ?0
+      :(isLikelySpellingError(expected[i-1].normalized,typed[j-1].normalized)
+        ?0.55
+        :Math.min(1.85,1.1+wordDistance(expected[i-1].normalized,typed[j-1].normalized)*0.12));
     dp[i][j]=Math.min(
       dp[i-1][j]+1,
       dp[i][j-1]+1,
@@ -90,8 +94,12 @@ function compare(expectedText,typedText){
   while(i>0||j>0){
     if(i>0&&j>0){
       const same=expected[i-1].normalized===typed[j-1].normalized;
-      const cost=same?0:1;
-      if(dp[i][j]===dp[i-1][j-1]+cost){
+      const cost=same
+        ?0
+        :(isLikelySpellingError(expected[i-1].normalized,typed[j-1].normalized)
+          ?0.55
+          :Math.min(1.85,1.1+wordDistance(expected[i-1].normalized,typed[j-1].normalized)*0.12));
+      if(Math.abs(dp[i][j]-(dp[i-1][j-1]+cost))<0.0001){
         const right=expected[i-1],answer=typed[j-1];
         let kind='wrong';
         let characterDiff=null;
