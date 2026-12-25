@@ -1000,14 +1000,14 @@ async function start(){
       try{text=text.normalize('NFKC');}catch(_){}
     }
     return text
-      .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,'')
+      .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
       .replace(/[أإآٱ]/g,'ا')
       .replace(/ى/g,'ي')
       .replace(/ة/g,'ه')
       .replace(/ؤ/g,'و')
       .replace(/ئ/g,'ي')
-      .replace(/[^\\u0600-\\u06FFa-zA-Z0-9\\s]/g,' ')
-      .replace(/\\s+/g,' ')
+      .replace(/[^\u0600-\u06FFa-zA-Z0-9\s]/g,' ')
+      .replace(/\s+/g,' ')
       .trim()
       .toLowerCase();
   }
@@ -1022,7 +1022,7 @@ async function start(){
       if(at<0)continue;
       const prefix=padded.slice(Math.max(0,at-22),at);
       // Do not award a positive concept when the learner explicitly negates it.
-      if(/(?:^|\\s)(?:لا|ليس|ليست|لم|لن|بدون|دون)(?:\\s+\\S+){0,2}\\s*$/i.test(prefix))continue;
+      if(/(?:^|\s)(?:لا|ليس|ليست|لم|لن|بدون|دون)(?:\s+\S+){0,2}\s*$/i.test(prefix))continue;
       return true;
     }
     return false;
