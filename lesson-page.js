@@ -110,6 +110,8 @@ async function start(){
   let expectedInternalSeek = null;
   let lastTrackedProgressTurn = null;
   let scrubbingTurnIndex = null;
+  let lastScrubbedTurnIndex = null;
+  let lastScrubbedTime = null;
   const repeatButtons = [];
   function stopSpeechRepeat(){
     if (repeatSpeechTimer) clearTimeout(repeatSpeechTimer);
@@ -594,6 +596,8 @@ async function start(){
       const target=getTurnStart(turnIndex)+getTurnDuration(turnIndex)*ratio;
       expectedInternalSeek=null;
       audio.currentTime=target;
+      lastScrubbedTurnIndex=turnIndex;
+      lastScrubbedTime=target;
       dictationProgressLabel.textContent='موضع الاستماع: '+Math.round(ratio*100)+'% · يمكنك متابعة السماع من هنا.';
       markAt(target);
     });
@@ -776,14 +780,16 @@ async function start(){
     syncDictationButtons();
     if(!audio.ended)$('play').textContent='▶ متابعة';
   });
-  function beginAudioRepeat(repeatIndex){
+  function beginAudioRepeat(repeatIndex,useScrubbedPosition){
     if(repeatTurnIndex!==repeatIndex||!hasAudio)return;
     if(!audioTimingReady){
       pendingAudioRepeatIndex=repeatIndex;
       setStatus('جارٍ تحميل توقيت الصوت؛ سيبدأ التكرار تلقائياً فور جهوزيته.');
       return;
     }
-    const target=getTurnStart(repeatIndex)+0.01;
+    const canResumeFromScrub=!!useScrubbedPosition&&lastScrubbedTurnIndex===repeatIndex&&Number.isFinite(lastScrubbedTime);
+    const target=canResumeFromScrub?lastScrubbedTime:getTurnStart(repeatIndex)+0.01;
+    if(canResumeFromScrub){lastScrubbedTurnIndex=null;lastScrubbedTime=null;}
     paragraphStopIndex=repeatIndex;completedParagraph=null;lastMark='';
     expectedInternalSeek={turnIndex:repeatIndex,target:target};audio.currentTime=target;
     saveLearningProgress(repeatIndex,false);
@@ -962,7 +968,7 @@ async function start(){
     if(repeatTurnIndex!==null)setRepeatTurn(null);
     dictationTurnIndex=index;paragraphStopIndex=index;completedParagraph=null;
     setRepeatTurn(index);
-    if(hasAudio)beginAudioRepeat(index);else speakRepeatTurn(index);
+    if(hasAudio)beginAudioRepeat(index,true);else speakRepeatTurn(index);
     syncDictationButtons();
   }
 
