@@ -487,7 +487,7 @@ async function start(){
     const meaningTitle=document.createElement('h4');
     meaningTitle.textContent='1. اشرح المعنى بالعربية';
     const meaningHint=document.createElement('p');
-    meaningHint.textContent='اكتب بالعربية شرحاً وترجمةً لما فهمته من الفقرة، قبل أن تنظر إلى النص الأصلي أو تبحث عن الترجمة. يُحفظ شرحك للمراجعة، بينما تقيس النسبة دقة الإملاء الإنجليزي فقط.';
+    meaningHint.textContent='اكتب شرحك أو ترجمتك بالعربية بأسلوبك قبل فتح النص المرجعي. لا يشترط تطابق كلماتك مع الترجمة؛ بعد عرض النتيجة ستحصل على درجة مستقلة لمدى تغطية أفكار الفقرة، مع توضيح الأفكار التي التقطتها وما يحتاج إلى مراجعة.';
     const dictationMeaningTextarea=document.createElement('textarea');
     dictationMeaningTextarea.className='dictation-meaning-input';
     dictationMeaningTextarea.rows=4;
