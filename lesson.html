@@ -158,6 +158,37 @@ select{background:#203847;color:var(--text);border:1px solid #86dcf444;border-ra
 footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 [hidden]{display:none!important}
 @media(max-width:520px){main{padding:12px 11px 32px}.heading h1{font-size:21px}#controls{top:48px}.words{font-size:17px}#selection-action{align-items:flex-start;flex-direction:column}}
+
+/* Independent Arabic comprehension assessment and bilingual review */
+.dictation-meaning-result{display:grid;gap:10px;padding:12px;border:1px solid #73d5c266;border-radius:12px;background:#10232d;min-width:0}
+.dictation-meaning-result>h4{margin:0;color:#c3f1e6;font-size:13px}
+.dictation-meaning-top{display:flex;align-items:center;gap:11px;min-width:0}
+.dictation-meaning-score{width:62px;height:62px;flex:0 0 62px;display:grid;place-items:center;border-radius:50%;border:2px solid #73d5c2;background:#163c3b;color:#e5fff7;font-size:17px;font-weight:900;font-variant-numeric:tabular-nums}
+.dictation-meaning-intro{min-width:0;display:grid;gap:3px}
+.dictation-meaning-intro strong{font-size:13px;color:#f2fbf8}
+.dictation-meaning-intro p{margin:0;color:#b8c9ce;font-size:11px;line-height:1.6}
+.dictation-meaning-track{height:8px;background:#ffffff18;border-radius:99px;overflow:hidden}
+.dictation-meaning-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#d9b76b,#65d5a0);transition:width .25s ease}
+.dictation-meaning-note{margin:0;color:#b9c8cd;font-size:11px;line-height:1.65}
+.dictation-meaning-list{padding:9px 11px;border-radius:9px;min-width:0}
+.dictation-meaning-list h5{margin:0 0 5px;font-size:11px}
+.dictation-meaning-list ul{margin:0;padding-inline-start:20px;font-size:12px;line-height:1.7}
+.dictation-meaning-list li{margin:2px 0;overflow-wrap:anywhere}
+.dictation-meaning-list.is-matched{background:#14372e;border:1px solid #73d5c244;color:#d8f5e8}
+.dictation-meaning-list.is-missing{background:#392d27;border:1px solid #dfad6544;color:#ffe4c2}
+.dictation-arabic-translation{border:1px solid #d8bc6b66;border-radius:10px;padding:10px 12px;background:#302c20;min-width:0}
+.dictation-arabic-translation summary{cursor:pointer;color:#ffe5a1;font-size:12px;font-weight:800;line-height:1.6}
+.dictation-arabic-translation p{margin:9px 0 0;direction:rtl;text-align:right;unicode-bidi:plaintext;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;color:#fff4d8;font-size:14px;line-height:2}
+.dictation-model-answer p{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}
+@media(max-width:520px){
+ .dictation-meaning-result{padding:10px;gap:9px}
+ .dictation-meaning-top{align-items:flex-start}
+ .dictation-meaning-score{width:56px;height:56px;flex-basis:56px;font-size:15px}
+ .dictation-meaning-intro strong{font-size:12px}
+ .dictation-meaning-list ul{font-size:11px}
+ .dictation-arabic-translation p{font-size:13px;line-height:1.9}
+}
+@media(prefers-reduced-motion:reduce){.dictation-meaning-fill{transition:none}}
 </style>
 </head>
 <body>
