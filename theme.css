@@ -358,3 +358,7 @@ header .hero p{color:#7185a3}
 .saved-snapshot-details{background:#f5f8ff!important;border-color:#dce7f8!important}
 .saved-snapshot-details summary{color:#2d63bb!important}
 .error-spelling,.pill[style*="e34d4d"]{--cat:#d94755}
+
+#audio-player{display:none!important}
+#audio-box{background:transparent!important;border:0!important;box-shadow:none!important;padding:2px 4px!important;margin-bottom:4px!important}
+#player-hint{text-align:center;margin:0!important;font-size:10px!important}
