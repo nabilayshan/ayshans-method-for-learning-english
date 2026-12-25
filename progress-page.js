@@ -127,7 +127,9 @@ function renderSavedSnapshots(){
     const meaning=el('div','saved-snapshot-answer',item.arabicExplanation||'لم يُكتب شرح بالعربية في هذه المرحلة.');
     const englishLabel=el('div','saved-snapshot-meta','النص الإنجليزي الذي كتبته');
     const typed=el('div','saved-snapshot-answer english',item.typedEnglish||'لم تُكتب إجابة إنجليزية في هذه المرحلة.');
-    review.append(summary,meaningLabel,meaning,englishLabel,typed);
+    const sourceLabel=el('div','saved-snapshot-meta','النص المرجعي للفقرة');
+    const source=el('div','saved-snapshot-answer original',item.sourceText||'ارجع إلى الدرس لعرض النص المرجعي.');
+    review.append(summary,meaningLabel,meaning,englishLabel,typed,sourceLabel,source);
     row.appendChild(review);
     const link=el('a','saved-snapshot-open','افتح الدرس وراجع هذه الفقرة');
     link.href='./lesson.html?id='+encodeURIComponent(item.lessonId)+'#turn-'+Number(item.turnIndex||0);
