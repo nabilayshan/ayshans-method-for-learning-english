@@ -173,7 +173,11 @@
         });
         if (result.error) throw result.error;
       } catch (error) {
-        setStatus('تعذر تسجيل الدخول باستخدام Google: ' + (error && error.message ? error.message : 'تحقق من إعداد موفّر Google في Supabase.'), true);
+        const message = error && error.message ? error.message : '';
+        const providerUnavailable = /provider.*not enabled|unsupported provider|google.*disabled/i.test(message);
+        setStatus(providerUnavailable
+          ? 'تسجيل Google يحتاج إلى تفعيل موفّره وبيانات OAuth في إعدادات Supabase.'
+          : 'تعذر بدء تسجيل Google. تحقق من الإعدادات أو أعد المحاولة.', true);
         button.disabled = false;
         button.innerHTML = '<span class="google-mark" aria-hidden="true">G</span><span>متابعة باستخدام Google</span>';
       }
