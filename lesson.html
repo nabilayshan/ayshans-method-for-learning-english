@@ -58,7 +58,13 @@ select{background:#203847;color:var(--text);border:1px solid #86dcf444;border-ra
 .dictation-launch{display:flex;width:100%;justify-content:center;margin:12px 0 4px;padding:10px 13px;background:#163b3b;border:1px solid #73d5c288;color:#baf4e6;font-size:13px}
 .dictation-launch:active{transform:scale(.99)}
 .turn.dictation-active{border-color:#73d5c2aa;box-shadow:0 0 0 2px #73d5c222}
-.dictation-panel{margin-top:10px;padding:13px;border:1px solid #73d5c277;border-radius:13px;background:linear-gradient(145deg,#183a43,#10212d);display:grid;gap:10px}
+.dictation-panel{margin:7px 0 3px;padding:10px 0 0;border:0;border-top:1px solid #73d5c244;border-radius:0;background:transparent;display:grid;gap:10px}
+.turn.dictation-active{background:#152b32;border-color:#73d5c2aa}
+.dictation-progress{display:grid;gap:5px}
+.dictation-progress-track{height:6px;border-radius:99px;overflow:hidden;background:#ffffff18}
+.dictation-progress-fill{height:100%;width:0;background:#73d5c2;border-radius:99px;transition:width .12s linear}
+.dictation-progress-label{font-size:10px;color:#a7c8bf}
+.dictation-panel .dictation-input{min-height:155px;border-style:dashed;background:#0b1820}
 .dictation-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .dictation-panel-head strong{font-size:14px;color:#e9fffa}
 .dictation-hidden-badge{font-size:10px;color:#a9f1d6;background:#1c5345;border:1px solid #65d5a555;border-radius:99px;padding:3px 8px}
@@ -140,7 +146,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 </style>
 </head>
 <body>
-<div class="top"><a href="./index.html">← مكتبة الدروس</a><a class="top-progress" href="./progress.html">سجل الأخطاء والتقدم</a><span class="brand">AYSHAN'S METHOD</span></div>
+<div class="top"><a href="./index.html">← مكتبة الدروس</a><a class="top-progress" href="./progress.html">◉ حسابي والتقدم</a><span class="brand">AYSHAN'S METHOD</span></div>
 <main>
   <div class="heading"><h1 id="page-title">جارٍ تحميل الدرس…</h1><p id="page-sub"></p></div>
   <div id="offline">جارٍ التحقق من حالة الاتصال والتخزين…</div>
