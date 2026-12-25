@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10232d">
+<meta name="theme-color" content="#eef5ff">
 <meta name="description" content="استمع إلى الدرس الإنجليزي، تابع النص كلمة بكلمة، ترجم العبارات، وتدرّب حتى دون اتصال.">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>الدرس — Ayshan's Method</title>
@@ -190,26 +190,27 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 }
 @media(prefers-reduced-motion:reduce){.dictation-meaning-fill{transition:none}}
 </style>
+<link rel="stylesheet" href="./theme.css">
 </head>
 <body>
-<div class="top"><a href="./index.html">← مكتبة الدروس</a><a class="top-progress" href="./progress.html">◉ حسابي والتقدم</a><span class="brand">AYSHAN'S METHOD</span></div>
+<div class="top"><a href="./index.html">← الرئيسية</a><a class="top-progress" href="./progress.html">◉ حسابي</a><span class="brand">AYSHAN'S METHOD</span></div>
 <main>
   <div class="heading"><h1 id="page-title">جارٍ تحميل الدرس…</h1><p id="page-sub"></p></div>
   <div id="offline">جارٍ التحقق من حالة الاتصال والتخزين…</div>
 
   <section id="audio-box" aria-label="مشغل الدرس الصوتي">
-    <audio id="audio-player" controls preload="metadata" playsinline></audio>
-    <p id="player-hint">يظهر مشغل الصوت فور فتح الدرس. تُحمّل بيانات التشغيل الأولية فقط قبل بدء الاستماع.</p>
+    <audio id="audio-player" preload="metadata" playsinline></audio>
+    <p id="player-hint">الصوت جاهز للاستماع.</p>
   </section>
 
   <div id="controls">
-    <button id="prev" title="الفقرة السابقة">⏮ السابقة</button>
-    <button id="play">▶ تشغيل</button>
-    <button id="stop">⏹ إيقاف</button>
-    <button id="next" title="الفقرة التالية">التالية ⏭</button>
-    <button id="save">حفظ الصوت كاملاً دون إنترنت</button>
-    <button id="selection-tool" aria-pressed="false">✎ أداة تحديد الجمل</button>
-    <label>طريقة الاستماع
+    <button id="prev" title="الفقرة السابقة" aria-label="الفقرة السابقة">‹ السابقة</button>
+    <button id="play" aria-label="تشغيل">▶ تشغيل</button>
+    <button id="stop" title="إيقاف الصوت" aria-label="إيقاف الصوت">■</button>
+    <button id="next" title="الفقرة التالية" aria-label="الفقرة التالية">التالية ›</button>
+    <button id="save" title="حفظ الصوت للعمل دون اتصال">↓ حفظ دون اتصال</button>
+    <button id="selection-tool" aria-pressed="false">⌁ تحديد جملة</button>
+    <label>نمط
       <select id="reading-mode">
         <option value="full">قراءة النص كاملاً دون توقف</option>
         <option value="paragraph">فقرة واحدة ثم توقف</option>
@@ -229,7 +230,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
       <h2>التدريب والاختبار</h2>
       <span id="selected-count">0</span>
     </div>
-    <p id="selection-help">النقرة السريعة تشغّل صوت الدرس من الكلمة إذا كانت قراءة الفقرة مفعّلة. الضغط المطوّل يترجم الكلمة وينطقها دائمًا. لتحديد جملة أو سطر، فعّل «أداة تحديد الجمل» من شريط التحكم ثم اسحب إصبعك فوق النص من بدايته إلى نهايته.</p>
+    <p id="selection-help">اضغط على كلمة للاستماع، واضغط مطولًا لعرض معناها. لتحديد جملة، فعّل أداة التحديد ثم اسحب فوق النص.</p>
     <div id="selected-list"></div>
     <div class="action-row">
       <button id="open-practice">فتح اختبار الأزمنة من النص الكامل</button>

@@ -1,63 +1,228 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10232d"><meta name="description" content="مكتبة دروس إنجليزية بالصوت والنص مع دعم الاستماع دون اتصال.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef5ff">
+<meta name="description" content="منصة تعلم الإنجليزية بالصوت والقراءة والتدريب وقياس التقدم.">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>Ayshan's Method — مكتبة الدروس</title>
+<link rel="stylesheet" href="./theme.css">
+<title>Ayshan's Method — منصة تعلم الإنجليزية</title>
 <style>
-:root{color-scheme:dark;--bg:#0c1720;--panel:#142530;--panel2:#1a303c;--text:#eef6f7;--muted:#a7bbc2;--accent:#73d5c2;--line:#ffffff18}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 80% 0,#1b3a43 0,transparent 42%),var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.7}
-header{max-width:1050px;margin:auto;padding:38px 20px 24px}.brand{font-size:13px;color:var(--accent);font-weight:800;letter-spacing:.4px}.hero{max-width:720px}.hero h1{font-size:clamp(27px,5vw,42px);line-height:1.25;margin:12px 0}.hero p{color:var(--muted);margin:0;font-size:16px}
-main{max-width:1050px;margin:auto;padding:10px 20px 48px}.section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:16px 0}.section-head h2{font-size:21px;margin:0}.section-head p{color:var(--muted);font-size:13px;margin:4px 0 0}#network{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:5px 10px;white-space:nowrap}
-#lessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}.lesson{display:flex;flex-direction:column;min-height:210px;text-decoration:none;color:inherit;background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:19px;transition:transform .18s,border-color .18s}.lesson:hover{border-color:#73d5c277}.lesson:active{transform:scale(.99)}
-.tag{font-size:11px;color:var(--accent);font-weight:800}
-#progress-entry{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:10px 14px;border:1px solid #73d5c277;border-radius:12px;background:#17333b;color:#b7f3df;font-size:13px;font-weight:800}
-#progress-entry:active{transform:scale(.99)}.series-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}.series-feature{min-height:170px;border-color:#73d5c266;background:linear-gradient(145deg,#1b3c43,#142530)}.series-feature h3{font-size:22px}.lesson h3{font-size:19px;line-height:1.4;margin:10px 0 5px}.lesson .sub{color:var(--muted);font-size:14px;margin:0}.lesson .bottom{margin-top:auto;padding-top:20px;display:flex;justify-content:space-between;align-items:center;color:var(--accent);font-size:13px;font-weight:700}.arrow{font-size:20px}
-#empty{display:none;padding:22px;border:1px dashed var(--line);border-radius:14px;color:var(--muted)}footer{border-top:1px solid var(--line);color:var(--muted);font-size:12px;text-align:center;padding:22px}
-@media(min-width:700px){header{padding-top:55px}main{padding-top:20px}}
-</style></head>
+.dashboard-header{position:relative;z-index:20;max-width:1180px;margin:auto;padding:18px 22px 0}
+.header-row{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.brand-link{display:flex;align-items:center;gap:10px;color:#234779;text-decoration:none}
+.brand-symbol{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#2453c4,#4b91f6);box-shadow:0 7px 16px #326fd52b;color:#fff;font-size:13px;font-weight:900;letter-spacing:-.06em}
+.brand-name{display:grid;gap:0;font-size:12px;font-weight:900;line-height:1.35;letter-spacing:.04em}
+.brand-name small{font-size:9px;color:#7990b4;font-weight:700;letter-spacing:.14em}
+.header-user{display:flex;align-items:center;gap:8px;border:1px solid #d6e4f7;background:#fff;border-radius:999px;padding:5px 11px 5px 6px;color:#42628f;font-size:11px;font-weight:800;box-shadow:0 3px 10px #315a9610}
+.header-user-dot{width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:#e4efff;color:#2d65c4;font-size:13px}
+.main-tabs{display:flex;gap:6px;align-items:center;padding:7px;margin:18px auto 0;background:rgba(255,255,255,.74);border:1px solid #dce8f8;border-radius:15px;width:max-content;max-width:100%;box-shadow:0 5px 18px #335c9910;overflow-x:auto}
+.main-tabs button{min-width:105px;border:0;background:transparent;color:#7184a2;border-radius:10px;padding:8px 13px;font-size:11px}
+.main-tabs button[aria-selected=true]{background:linear-gradient(120deg,#2d61d4,#4c8df1);color:#fff;box-shadow:0 4px 11px #2d61d42b}
+.dashboard-shell{max-width:1180px;margin:auto;padding:22px 22px 58px}
+.page-tab{display:grid;gap:22px}
+.welcome-hero{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(200px,.75fr);align-items:center;gap:18px;min-height:265px;padding:clamp(22px,4vw,40px);border-radius:27px;background:linear-gradient(112deg,#214ebc 0%,#2e69db 53%,#418df1 100%);box-shadow:0 18px 44px rgba(38,91,190,.22);color:white}
+.welcome-hero:before{content:"";position:absolute;inset:-40% auto auto -8%;width:430px;height:430px;border-radius:50%;border:1px solid #ffffff20;box-shadow:0 0 0 38px #ffffff09,0 0 0 82px #ffffff06;z-index:-1}
+.welcome-hero:after{content:"";position:absolute;inset:auto -110px -180px auto;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,#8ec0ff46,transparent 67%);z-index:-1}
+.hero-copy{position:relative;z-index:1;max-width:650px}
+.hero-kicker{display:inline-flex;align-items:center;gap:8px;font-size:10px;font-weight:850;letter-spacing:.08em;color:#d8e8ff;background:#ffffff18;border:1px solid #ffffff30;border-radius:99px;padding:5px 10px}
+.hero-kicker:before{content:"";width:6px;height:6px;border-radius:50%;background:#a6f3d0;box-shadow:0 0 0 4px #baffda23}
+.welcome-hero h1{margin:12px 0 8px;font-size:clamp(26px,4vw,42px);line-height:1.25;letter-spacing:-.03em;color:#fff;font-weight:900}
+.welcome-hero p{max-width:590px;margin:0;color:#e1ecff;font-size:13px;line-height:1.9}
+.hero-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}
+.hero-actions a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:39px;padding:8px 14px;border-radius:11px;text-decoration:none;font-size:11px;font-weight:850}
+.hero-primary{background:#fff;color:#2458c4!important;box-shadow:0 5px 13px #163e9533}
+.hero-secondary{background:#ffffff16;border:1px solid #ffffff4c;color:#fff!important}
+.hero-art{justify-self:center;width:min(100%,260px);aspect-ratio:1.16;position:relative;display:grid;place-items:center}
+.hero-art-glow{position:absolute;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,#ffffff25,transparent 67%);filter:blur(2px)}
+.hero-art-lines{position:relative;width:100%;display:grid;gap:17px;transform:rotate(-4deg)}
+.hero-art-lines i{display:block;height:25px;border-radius:99px;background:linear-gradient(90deg,#ffffffbb,#ffffffef);box-shadow:0 8px 22px #0d368c25}
+.hero-art-lines i:nth-child(1){width:92%;margin-right:0}
+.hero-art-lines i:nth-child(2){width:70%;margin-right:0;opacity:.88}
+.hero-art-lines i:nth-child(3){width:48%;margin-right:0;opacity:.78}
+.hero-art-orbit{position:absolute;inset:6% 4%;border:1px solid #ffffff24;border-radius:42% 58% 55% 45%;transform:rotate(23deg)}
+.hero-art-orbit:after{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:#c3ffe5;box-shadow:0 0 0 8px #c3ffe52a;right:17%;top:11%}
+.dashboard-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.dash-metric{display:flex;align-items:center;gap:11px;padding:14px;border:1px solid #dce7f6;border-radius:15px;background:rgba(255,255,255,.82);box-shadow:0 5px 18px #315a9609}
+.dash-metric-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:12px;background:#e8f1ff;color:#2b68cf;font-size:17px}
+.dash-metric strong{display:block;font-size:22px;line-height:1.2;color:#204c91;font-weight:900}
+.dash-metric small{display:block;margin-top:3px;color:#778aa7;font-size:10px}
+.section-heading{display:flex;align-items:end;justify-content:space-between;gap:14px}
+.section-heading h2{margin:0;color:#21487f;font-size:18px;font-weight:900}
+.section-heading p{margin:3px 0 0;color:#778ba9;font-size:11px}
+.section-heading a,.text-action{color:#2e68c8;font-size:11px;font-weight:850}
+.resume-card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px;border:1px solid #d8e5f7;border-radius:17px;background:linear-gradient(110deg,#fff,#eef5ff);box-shadow:0 7px 22px #315a960b}
+.resume-main{display:flex;align-items:center;gap:13px;min-width:0}
+.resume-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#2762d1,#69a6f5);color:white;font-size:19px}
+.resume-copy{min-width:0}
+.resume-copy strong{display:block;color:#254d88;font-size:13px}
+.resume-copy small{display:block;color:#7a8daa;font-size:10px;margin-top:3px}
+.resume-action{flex:0 0 auto;border:0;border-radius:10px;background:#2e69d7;color:white!important;padding:9px 13px;font-size:10px;font-weight:850;text-decoration:none}
+.path-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.course-card{position:relative;display:flex;flex-direction:column;gap:11px;min-width:0;padding:17px;border:1px solid #d8e5f7;border-radius:17px;background:rgba(255,255,255,.9);box-shadow:0 7px 22px #315a960a;text-decoration:none;transition:transform .18s,box-shadow .18s,border-color .18s;color:inherit}
+.course-card:hover{transform:translateY(-2px);border-color:#a9c6f1;box-shadow:0 12px 26px #315a9617}
+.course-card-head{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.course-icon{width:39px;height:39px;display:grid;place-items:center;border-radius:12px;background:#eaf2ff;color:#2b66c8;font-size:17px}
+.course-state{font-size:9px;font-weight:850;border-radius:99px;padding:4px 8px;background:#f0f4fa;color:#788ba9;white-space:nowrap}
+.course-state.started{background:#e9f2ff;color:#2c64bd}
+.course-state.complete{background:#e4f6ed;color:#198055}
+.course-card h3{margin:0;color:#224a84;font-size:14px;line-height:1.45}
+.course-card p{margin:0;color:#7a8daa;font-size:10px;line-height:1.65}
+.course-progress{display:flex;align-items:center;gap:9px}
+.course-track{height:7px;flex:1;overflow:hidden;border-radius:99px;background:#e6edf8}
+.course-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#73aaf2,#316ddd)}
+.course-percent{font-size:10px;font-weight:900;color:#396cb7;white-space:nowrap}
+.course-meta{display:flex;justify-content:space-between;gap:8px;color:#8595ad;font-size:9px}
+.path-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.path-summary-item{padding:14px;border:1px solid #dce7f6;border-radius:14px;background:#fff}
+.path-summary-item strong{display:block;color:#2857a0;font-size:20px}
+.path-summary-item span{font-size:10px;color:#788ba6}
+.account-hero{display:flex;align-items:center;gap:14px;padding:20px;border:1px solid #d5e4f8;border-radius:18px;background:linear-gradient(115deg,#e8f1ff,#fff);box-shadow:var(--shadow-soft)}
+.account-avatar{width:54px;height:54px;display:grid;place-items:center;border-radius:18px;background:linear-gradient(145deg,#2b61cb,#5798f4);color:#fff;font-size:21px;font-weight:900}
+.account-hero h2{margin:0;color:#21477e;font-size:17px}
+.account-hero p{margin:3px 0 0;color:#7489a8;font-size:10px}
+.account-shortcuts{display:flex;gap:8px;flex-wrap:wrap}
+.account-shortcuts a{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border-radius:10px;background:#eaf2ff;border:1px solid #d3e2f8;color:#2e61b6;font-size:10px;font-weight:800}
+.tab-footer{margin-top:8px;padding:14px;text-align:center;color:#7c8eaa;font-size:10px}
+@media(max-width:760px){
+ .dashboard-shell{padding:16px 13px 40px}
+ .welcome-hero{grid-template-columns:1fr;min-height:0;padding:23px 19px}
+ .hero-art{position:absolute;left:-26px;bottom:-20px;width:160px;opacity:.3}
+ .welcome-hero h1,.welcome-hero p{max-width:100%}
+ .dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .dash-metric{padding:10px;gap:8px}.dash-metric-icon{width:33px;height:33px;flex-basis:33px}
+ .dash-metric strong{font-size:19px}
+ .path-grid{grid-template-columns:1fr}
+ .main-tabs{width:100%;justify-content:stretch;gap:3px;margin-top:13px}
+ .main-tabs button{flex:1;min-width:0;padding:8px 5px;font-size:10px}
+ .header-user{font-size:10px}
+}
+@media(max-width:420px){
+ .dashboard-header{padding:13px 12px 0}
+ .brand-symbol{width:37px;height:37px}
+ .brand-name{font-size:10px}
+ .dashboard-shell{padding-inline:11px}
+ .resume-card{align-items:flex-start;flex-direction:column}
+ .resume-action{align-self:flex-start}
+ .path-summary{gap:7px}
+ .path-summary-item{padding:10px}
+}
+</style>
+</head>
 <body>
-<header><div class="brand">AYSHAN'S METHOD FOR LEARNING ENGLISH</div><div class="hero"><h1>تعلّم الإنجليزية درساً بعد درس</h1><p>اختر موضوعك، استمع إلى الصوت دون انتظار تنزيله كاملاً، وتابع النص كلمةً بكلمة. اضغط مطولاً على الكلمات والجمل لترجمتها ونطقها، ثم أضفها إلى تدريب الكتابة واختبار الأزمنة.</p><a id="progress-entry" href="./progress.html">◉ حسابي والتقدم ←</a></div></header>
-<main><section id="series-section"><div class="section-head"><div><h2>سلاسل التعلّم</h2><p>مسارات متتابعة تجمع الدروس في موضوع واحد.</p></div></div><div id="series-list" class="series-grid"></div></section><section id="library-section"><div class="section-head"><div><h2>مكتبة الدروس</h2><p>جميع الموضوعات والدروس المتاحة في مكان واحد.</p></div><span id="network">جارٍ التحقق…</span></div><div id="lessons"></div><div id="empty">تعذر تحميل قائمة الدروس. اتصل بالإنترنت ثم أعد المحاولة، أو افتح الموقع بعد أن تكون قد زرت الصفحة الرئيسية سابقاً.</div></section></main>
-<footer>Ayshan's Method for Learning English · مكتبة تدريبية قابلة للإضافة والتوسّع</footer>
+<header class="dashboard-header">
+  <div class="header-row">
+    <a class="brand-link" href="./index.html" aria-label="Ayshan's Method — الرئيسية">
+      <span class="brand-symbol">AY</span>
+      <span class="brand-name">AYSHAN'S METHOD<small>LEARN · PRACTICE · GROW</small></span>
+    </a>
+    <button class="header-user" type="button" data-open-tab="account">
+      <span class="header-user-dot" id="header-user-dot">◉</span>
+      <span id="header-user-label">حسابي</span>
+    </button>
+  </div>
+  <nav class="main-tabs" role="tablist" aria-label="أقسام المنصة">
+    <button type="button" role="tab" id="tab-button-home" data-tab="home" aria-selected="true">⌂ الرئيسية</button>
+    <button type="button" role="tab" id="tab-button-paths" data-tab="paths" aria-selected="false">▤ مسارات التعلّم</button>
+    <button type="button" role="tab" id="tab-button-account" data-tab="account" aria-selected="false">◉ حسابي</button>
+  </nav>
+</header>
+
+<main class="dashboard-shell">
+  <section class="page-tab" id="tab-home" role="tabpanel" aria-labelledby="tab-button-home">
+    <section class="welcome-hero">
+      <div class="hero-copy">
+        <span class="hero-kicker">YOUR PERSONAL ENGLISH JOURNEY</span>
+        <h1>مرحبًا بك في مساحة تعلّمك.</h1>
+        <p>تعلّم الإنجليزية بطريقة عملية: استمع إلى حوارات حقيقية، تابع النطق مع النص، اشرح ما فهمته، واختبر استماعك وكتابتك. تقدمك محفوظ لتعود إليه من أي جهاز.</p>
+        <div class="hero-actions">
+          <a class="hero-primary" href="#paths" data-open-tab="paths">استكشف مسارات التعلّم <span>←</span></a>
+          <a class="hero-secondary" href="./progress.html">عرض سجل التقدّم</a>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-art-glow"></div><div class="hero-art-orbit"></div>
+        <div class="hero-art-lines"><i></i><i></i><i></i></div>
+      </div>
+    </section>
+
+    <section class="learning-steps">
+      <div class="section-heading"><div><h2>كيف تتعلّم هنا؟</h2><p>أربع خطوات قصيرة تحوّل الاستماع إلى مهارة.</p></div></div>
+      <div class="steps-grid">
+        <article class="step-card"><span>01</span><strong>استمع</strong><small>استمع إلى الحوار وتابع النطق الطبيعي.</small></article>
+        <article class="step-card"><span>02</span><strong>افهم</strong><small>اشرح الفكرة بلغتك قبل إظهار الترجمة.</small></article>
+        <article class="step-card"><span>03</span><strong>اكتب</strong><small>اكتب ما تسمعه واختبر دقة كلماتك.</small></article>
+        <article class="step-card"><span>04</span><strong>راجع</strong><small>شاهد التصحيح واحفظ محاولاتك وتقدمك.</small></article>
+      </div>
+    </section>
+
+    <section class="dashboard-metrics" id="dashboard-metrics" aria-live="polite">
+      <div class="dash-metric"><span class="dash-metric-icon">▤</span><div><strong>—</strong><small>دروس بدأت بها</small></div></div>
+      <div class="dash-metric"><span class="dash-metric-icon">✓</span><div><strong>—</strong><small>دروس أكملتها</small></div></div>
+      <div class="dash-metric"><span class="dash-metric-icon">◌</span><div><strong>—</strong><small>نسبة إنجازك</small></div></div>
+      <div class="dash-metric"><span class="dash-metric-icon">✎</span><div><strong>—</strong><small>محاولاتك التدريبية</small></div></div>
+    </section>
+
+    <section>
+      <div class="section-heading">
+        <div><h2>تابع من حيث وصلت</h2><p>عودة مباشرة إلى آخر موضع تعلمت فيه.</p></div>
+      </div>
+      <div class="resume-card" id="resume-card">
+        <div class="resume-main"><span class="resume-icon">▶</span><div class="resume-copy"><strong>ابدأ رحلتك التعليمية</strong><small>اختر أحد المسارات للبدء.</small></div></div>
+        <a class="resume-action" href="#paths" data-open-tab="paths">اختر مسارًا</a>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-heading">
+        <div><h2>مسارات مقترحة للبدء</h2><p>سلاسل مترابطة ودروس مستقلة، مرتبة لمساعدتك على التقدم.</p></div>
+        <a href="#paths" data-open-tab="paths">عرض الكل ←</a>
+      </div>
+      <div class="path-grid" id="home-path-preview"></div>
+    </section>
+
+    <section class="path-summary" id="home-summary"></section>
+  </section>
+
+  <section class="page-tab" id="tab-paths" role="tabpanel" aria-labelledby="tab-button-paths" hidden>
+    <div class="section-heading">
+      <div><h2>مساراتك التعليمية</h2><p>كل مسار يجمع دروسًا متدرجة. تقدمك يظهر تلقائيًا مع كل فقرة تزورها.</p></div>
+      <span class="course-state" id="paths-count">—</span>
+    </div>
+    <div class="path-grid" id="series-list"></div>
+    <div class="section-heading">
+      <div><h2>دروس مستقلة</h2><p>موضوعات يمكنك دراستها بالترتيب الذي يناسبك.</p></div>
+    </div>
+    <div class="path-grid" id="single-list"></div>
+  </section>
+
+  <section class="page-tab" id="tab-account" role="tabpanel" aria-labelledby="tab-button-account" hidden>
+    <div class="account-hero">
+      <div class="account-avatar" id="account-avatar">A</div>
+      <div><h2 id="account-display-name">حسابك التعليمي</h2><p id="account-display-sub">سجّل الدخول لحفظ تقدمك واستعادته على أجهزتك.</p></div>
+    </div>
+    <div id="account-sync-mount" aria-label="تسجيل الدخول والحفظ السحابي"></div>
+    <div class="section-heading">
+      <div><h2>ملخص تقدّمك</h2><p>تقدم كل مسار محسوب من الفقرات التي زرتها.</p></div>
+      <a href="./progress.html">التفاصيل ←</a>
+    </div>
+    <div class="path-summary" id="account-summary"></div>
+    <div class="section-heading">
+      <div><h2>مساراتك وسلاسلك</h2><p>اعرف ما بدأت به وما تبقى لإكماله.</p></div>
+    </div>
+    <div class="path-grid" id="account-paths"></div>
+    <div class="account-shortcuts">
+      <a href="./progress.html">▤ سجل التقدّم والأخطاء</a>
+      <a href="./index.html">⌂ العودة للرئيسية</a>
+    </div>
+  </section>
+  <div class="tab-footer">Ayshan's Method for Learning English · استمر بخطوات صغيرة وثابتة.</div>
+</main>
+
 <script src="./lessons.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
 <script src="./cloud-sync.js" defer></script>
-
-<script>
-const list=document.getElementById('lessons'),empty=document.getElementById('empty'),network=document.getElementById('network'),seriesList=document.getElementById('series-list');
-function updateNetwork(){network.textContent=navigator.onLine?'متصل بالإنترنت':'وضع عدم الاتصال';}
-addEventListener('online',updateNetwork);addEventListener('offline',updateNetwork);updateNetwork();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
-if(Array.isArray(window.LESSONS)){
- const groups=new Map();
- window.LESSONS.forEach(item=>{
-  if(!item.seriesId) return;
-  if(!groups.has(item.seriesId)) groups.set(item.seriesId,{id:item.seriesId,title:item.seriesTitle||item.title,description:item.seriesDescription||'سلسلة دروس متتابعة.',count:0});
-  groups.get(item.seriesId).count++;
- });
- groups.forEach(group=>{
-  const a=document.createElement('a');a.className='lesson series-feature';a.href='./series.html?id='+encodeURIComponent(group.id);
-  const tag=document.createElement('span');tag.className='tag';tag.textContent='SERIES · '+group.count+' LESSONS';
-  const title=document.createElement('h3');title.textContent=group.title;
-  const sub=document.createElement('p');sub.className='sub';sub.textContent=group.description;
-  const bottom=document.createElement('div');bottom.className='bottom';
-  const label=document.createElement('span');label.textContent='افتح السلسلة وتابع الدروس بالترتيب';
-  const arrow=document.createElement('span');arrow.className='arrow';arrow.textContent='←';
-  bottom.append(label,arrow);a.append(tag,title,sub,bottom);seriesList.appendChild(a);
- });
- window.LESSONS.forEach((item,index)=>{
-  if(item.seriesId) return;
-  const a=document.createElement('a');a.className='lesson';a.href='./lesson.html?id='+index;
-  const tag=document.createElement('span');tag.className='tag';tag.textContent=item.category||'ENGLISH LESSON';
-  const title=document.createElement('h3');title.textContent=item.title||('Lesson '+(index+1));
-  const sub=document.createElement('p');sub.className='sub';sub.textContent=item.subtitle||'استمع واقرأ وتدرّب.';
-  const bottom=document.createElement('div');bottom.className='bottom';
-  const label=document.createElement('span');label.textContent='فتح الدرس';
-  const arrow=document.createElement('span');arrow.className='arrow';arrow.textContent='←';
-  bottom.append(label,arrow);a.append(tag,title,sub,bottom);list.appendChild(a);
- });
- if(!window.LESSONS.length)empty.style.display='block';
-}else empty.style.display='block';
-</script></body></html>
+<script src="./dashboard.js" defer></script>
+</body>
+</html>

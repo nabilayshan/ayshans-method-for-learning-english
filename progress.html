@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10232d">
+<meta name="theme-color" content="#eef5ff">
 <meta name="description" content="راجع أخطاء الإنجليزية المصنفة، وتابع تطورك عبر الدروس والأسابيع.">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>حسابي التعليمي — Ayshan's Method</title>
@@ -122,21 +122,22 @@ button{background:#edf3ed;color:#2a5548;border-color:#d9e3d9}.btn-danger{backgro
 .saved-snapshot-answer.translation{direction:rtl;text-align:right;unicode-bidi:plaintext;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;line-height:1.9;color:#4b5e50;background:#f5f8f3;border-radius:8px;padding:8px}
 @media(max-width:560px){.saved-snapshot-top{align-items:flex-start;flex-direction:column}.saved-snapshot-scores{justify-content:flex-start}.saved-snapshot-meaning-score,.saved-snapshot-score{font-size:12px}}
 </style>
+<link rel="stylesheet" href="./theme.css">
 </head>
 <body>
-<div class="top"><a href="./index.html">← مكتبة الدروس</a><a href="./progress.html" aria-current="page">◉ حسابي</a><span class="brand">AYSHAN'S METHOD</span></div>
+<div class="top"><a href="./index.html">← الرئيسية</a><a href="./progress.html" aria-current="page">◉ حسابي</a><span class="brand">AYSHAN'S METHOD</span></div>
 <main>
   <section class="hero">
     <h1>حسابي التعليمي</h1>
-    <p>مساحتك الشخصية لمتابعة مسار التعلّم، العودة إلى آخر درس، مراجعة نتائج الاستماع والكتابة، والاحتفاظ بسجل الأخطاء عبر أجهزتك.</p>
-    <div class="note">تُحفظ بيانات التقدم والاختبارات محلياً تلقائياً، وتُزامن سحابياً عند تسجيل الدخول. درجات الاختبارات تقيس المحاولات المسجلة ولا تعني إتقان الدرس بالكامل.</div>
+    <p>مساحتك لمراجعة ما تعلمته، ومقارنة نتائجك، ومتابعة ما تبقى من كل مسار.</p>
+    <div class="note">يُحفظ تقدمك تلقائيًا. عند تسجيل الدخول، يمكنك استعادته على أجهزتك الأخرى.</div>
     <div id="account-sync-mount" aria-label="الحساب والحفظ السحابي"></div>
   </section>
 
   <section id="learning-overview" class="metrics learning-overview" aria-live="polite"></section>
-  <section class="panel learning-panel"><div class="panel-head"><div><h2>مسار الدروس</h2><p>آخر موضع وصلت إليه في كل درس، مع رابط للمتابعة من المكان نفسه.</p></div></div><div id="course-progress" class="course-progress-list"></div></section>
-  <section class="panel learning-panel"><div class="panel-head"><div><h2>نتائج اختبار الاستماع والكتابة</h2><p>آخر المحاولات المسجلة ودرجاتها، مع الرجوع إلى الدرس والفقرة.</p></div></div><div id="recent-dictation" class="recent-dictation-list"></div></section>
-  <section class="panel learning-panel"><div class="panel-head"><div><h2>مراحل محفوظة للمقارنة</h2><p>المحاولات التي اخترت حفظها يدوياً، بما فيها شرحك بالعربية وإجابتك الإنجليزية ودرجة كل مرحلة.</p></div></div><div id="saved-dictation-snapshots" class="saved-snapshots-list"></div></section>
+  <section class="panel learning-panel"><div class="panel-head"><div><h2>مسار الدروس</h2><p>تابع من آخر فقرة وصلت إليها.</p></div></div><div id="course-progress" class="course-progress-list"></div></section>
+  <section class="panel learning-panel"><div class="panel-head"><div><h2>نتائج اختبار الاستماع والكتابة</h2><p>راجع آخر درجاتك.</p></div></div><div id="recent-dictation" class="recent-dictation-list"></div></section>
+  <section class="panel learning-panel"><div class="panel-head"><div><h2>مراحل محفوظة للمقارنة</h2><p>المراحل التي حفظتها لمقارنة تطورك.</p></div></div><div id="saved-dictation-snapshots" class="saved-snapshots-list"></div></section>
   <section id="overview" class="metrics" aria-live="polite"></section>
 
   <section class="panel">

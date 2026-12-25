@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10232d">
+<meta name="theme-color" content="#eef5ff">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>التدريب والاختبار — Ayshan's Method</title>
 <style>
@@ -45,28 +45,29 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 [hidden]{display:none!important}
 @media(max-width:500px){main{padding-left:10px;padding-right:10px}.options{grid-template-columns:1fr 1fr}}
 </style>
+<link rel="stylesheet" href="./theme.css">
 </head>
 <body>
-<header><a id="back-link" href="./index.html">← العودة إلى الدرس</a><a href="./progress.html">◉ حسابي</a><span>AYSHAN'S METHOD</span></header>
+<header><a id="back-link" href="./index.html">← الرئيسية</a><a href="./progress.html">◉ حسابي</a><span>AYSHAN'S METHOD</span></header>
 <main>
   <h1 id="page-title">التدريب والاختبار</h1>
-  <p id="page-sub" class="sub">اكتب كل كلمة أو جملة وحدها، وستظهر نتيجة كل إجابة مباشرة دون انتظار إنهاء الاختبار كله.</p>
+  <p id="page-sub" class="sub">اكتب إجابتك، وستظهر نتيجتها مباشرة.</p>
   <div class="summary">
     <span class="stat" id="writing-stat">عناصر الكتابة: 0</span>
     <span class="stat" id="tense-stat">أسئلة الأزمنة: 0</span>
     <span class="stat" id="saved-stat">يُحفظ التقدم تلقائياً</span>
   </div>
-  <div class="notice">تُحفظ الكلمات المختارة وإجاباتك ونتائجك محلياً على هذا الجهاز. يمكن الرجوع إليها بعد إغلاق الصفحة، وتعمل هذه الصفحة دون إنترنت بعد زيارتها مرة واحدة أثناء الاتصال.</div>
+  <div class="notice">يُحفظ تقدمك تلقائيًا على هذا الجهاز، وتُزامن بياناتك عند تسجيل الدخول.</div>
 
   <section>
-    <h2>أولاً: كتابة الكلمات والجمل المحددة</h2>
-    <p class="sub">اكتب العبارة الإنجليزية بعد الاستماع إلى نطقها أو قراءة معناها. كل سؤال مستقل وله نتيجة فورية.</p>
+    <h2>كتابة الكلمات والجمل</h2>
+    <p class="sub">اكتب العبارة الإنجليزية كما سمعتها.</p>
     <div id="writing-questions"></div>
   </section>
 
   <section>
-    <h2>ثانياً: اختبار الأزمنة في النص الكامل</h2>
-    <p class="sub">استخرجت الأمثلة من نص الدرس كله، وليس من فقرة واحدة. اختر الزمن الذي يعبّر عنه الفعل المظلل؛ تظهر نتيجة السؤال فور اختيارك.</p>
+    <h2>اختبار الأزمنة</h2>
+    <p class="sub">اختر الزمن الصحيح للفعل المظلل.</p>
     <div id="tense-questions"></div>
   </section>
   <div class="action-row"><button id="back-bottom" class="primary">العودة إلى الدرس</button></div>

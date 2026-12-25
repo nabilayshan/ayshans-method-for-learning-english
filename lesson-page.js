@@ -386,7 +386,7 @@ async function start(){
       const enabled = isTurnReadingEnabled(turnIndex);
       readingToggle.classList.toggle('is-off', !enabled);
       readingToggle.setAttribute('aria-pressed', String(enabled));
-      readingLabel.textContent = enabled ? 'القراءة مفعّلة' : 'القراءة متوقفة';
+      readingLabel.textContent = enabled ? 'صوت' : 'صامت';
     }
     readingToggle.append(readingIndicator, readingLabel);
     updateReadingToggle();
@@ -475,7 +475,7 @@ async function start(){
 
     const dictationHint=document.createElement('p');
     dictationHint.className='dictation-hint';
-    dictationHint.textContent='استمع إلى الفقرة دون النظر إلى نصها، ثم اكتب ما تسمعه. يمكنك إعادة الاستماع قبل إظهار النتيجة. لا تؤثر المسافات أو علامات الترقيم في النتيجة؛ التركيز على الكلمات والتهجئة.';
+    dictationHint.textContent='استمع إلى الفقرة، ثم اكتب ما فهمته وما سمعته.';
 
     const dictationListen=document.createElement('button');
     dictationListen.type='button';
@@ -487,7 +487,7 @@ async function start(){
     const meaningTitle=document.createElement('h4');
     meaningTitle.textContent='1. اشرح المعنى بالعربية';
     const meaningHint=document.createElement('p');
-    meaningHint.textContent='اكتب شرحك أو ترجمتك بالعربية بأسلوبك قبل فتح النص المرجعي. لا يشترط تطابق كلماتك مع الترجمة؛ بعد عرض النتيجة ستحصل على درجة مستقلة لمدى تغطية أفكار الفقرة، مع توضيح الأفكار التي التقطتها وما يحتاج إلى مراجعة.';
+    meaningHint.textContent='اكتب الفكرة بلغتك قبل إظهار الترجمة. لا يلزم تطابق الكلمات.';
     const dictationMeaningTextarea=document.createElement('textarea');
     dictationMeaningTextarea.className='dictation-meaning-input';
     dictationMeaningTextarea.rows=4;
@@ -502,7 +502,7 @@ async function start(){
     const englishTitle=document.createElement('h4');
     englishTitle.textContent='2. اكتب ما سمعته بالإنجليزية';
     const englishHint=document.createElement('p');
-    englishHint.textContent='اكتب الكلمات والجمل الإنجليزية كما التقطتها من التسجيل. لا تقلق بشأن المسافات أو علامات الترقيم.';
+    englishHint.textContent='اكتب ما تسمعه بالإنجليزية.';
     const dictationTextarea=document.createElement('textarea');
     dictationTextarea.className='dictation-input';
     dictationTextarea.rows=4;
@@ -517,7 +517,7 @@ async function start(){
     dictationProgress.className='dictation-progress';
     const dictationProgressLabel=document.createElement('span');
     dictationProgressLabel.className='dictation-progress-label';
-    dictationProgressLabel.textContent='موضع الاستماع: 0% · اسحب المؤشر للعودة إلى أي كلمة أو جملة.';
+    dictationProgressLabel.textContent='اسحب المؤشر للانتقال داخل الفقرة.';
     const dictationSeek=document.createElement('input');
     dictationSeek.type='range';
     dictationSeek.className='dictation-seek';
@@ -585,7 +585,7 @@ async function start(){
       dictationSave.disabled=true;
       dictationSave.textContent='حفظ نتيجتك كما هي';
       dictationSeek.value='0';
-      dictationProgressLabel.textContent='موضع الاستماع: 0% · اسحب المؤشر للعودة إلى أي كلمة أو جملة.';
+      dictationProgressLabel.textContent='اسحب المؤشر للانتقال داخل الفقرة.';
     });
     dictationTextarea.addEventListener('input',invalidateDictationResult);
     dictationMeaningTextarea.addEventListener('input',invalidateDictationResult);
@@ -710,7 +710,7 @@ async function start(){
       const turnFraction=Math.max(0,Math.min(1,(time-getTurnStart(turnIndex))/duration));
       if(scrubbingTurnIndex!==turnIndex)dictationEntry.seek.value=String(Math.round(turnFraction*1000));
       if(dictationEntry.seekLabel&&scrubbingTurnIndex!==turnIndex){
-        dictationEntry.seekLabel.textContent='موضع الاستماع: '+Math.round(turnFraction*100)+'% · اسحب المؤشر للعودة إلى أي كلمة أو جملة.';
+        dictationEntry.seekLabel.textContent='موضع الاستماع: '+Math.round(turnFraction*100)+'% · اسحب المؤشر للانتقال داخل الفقرة.';
       }
     }
     const key = turnIndex + ':' + wordIndex;
@@ -1205,7 +1205,7 @@ async function start(){
     meaningBox.appendChild(meaningBar);
     const meaningNote=document.createElement('p');
     meaningNote.className='dictation-meaning-note';
-    meaningNote.textContent='هذا تقييم مستقل عن الإملاء الإنجليزي. تُحسب الدرجة من الأفكار الأساسية المحددة للفقرة، مع قبول صيغ عربية بديلة مدرجة في معيارها؛ ولا يُشترط نقل الترجمة حرفيًا. قد لا يتعرف المصحح الآلي على كل تعبير صحيح غير مدرج.';
+    meaningNote.textContent='تُقيّم الدرجة فهم الأفكار، لا تطابق الكلمات. قد لا يتعرف المصحح على بعض الصياغات البديلة.';
     meaningBox.appendChild(meaningNote);
     appendMeaningItems(meaningBox,'أفكار التقطتها إجابتك',meaningResult.matched,'is-matched','لم تُرصد عناصر واضحة بعد.');
     appendMeaningItems(meaningBox,'أفكار تحتاج إلى مراجعة',meaningResult.missing,'is-missing','التقطت جميع عناصر الفهم المحددة لهذه الفقرة.');
