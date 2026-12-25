@@ -99,11 +99,15 @@ function renderSavedSnapshots(){
     return;
   }
   const chronological=items.slice().sort((a,b)=>Number(a.createdAt)-Number(b.createdAt));
-  const previousScore=new Map();
+  const previousScore=new Map(),previousMeaningScore=new Map();
   chronological.forEach(item=>{
     const key=String(item.lessonId)+'|'+String(item.turnIndex);
     item.previousScore=previousScore.has(key)?previousScore.get(key):null;
     previousScore.set(key,Number(item.score)||0);
+    item.previousMeaningScore=previousMeaningScore.has(key)?previousMeaningScore.get(key):null;
+    if(item.meaningScore!==null&&item.meaningScore!==undefined&&Number.isFinite(Number(item.meaningScore))){
+      previousMeaningScore.set(key,Number(item.meaningScore));
+    }
   });
   items.slice().sort((a,b)=>Number(b.createdAt)-Number(a.createdAt)).slice(0,30).forEach(item=>{
     const row=el('article','saved-snapshot');
@@ -111,25 +115,43 @@ function renderSavedSnapshots(){
     const details=el('div','');
     details.append(el('div','saved-snapshot-title',item.lessonTitle||('الدرس '+(Number(item.lessonId)+1))),
       el('div','saved-snapshot-meta','الفقرة '+(Number(item.turnIndex||0)+1)+' · '+stamp(item.createdAt)));
-    const score=el('span','saved-snapshot-score',(Number(item.score)||0)+'%');
-    top.append(details,score);row.appendChild(top);
+    const scores=el('div','saved-snapshot-scores');
+    scores.appendChild(el('span','saved-snapshot-score','الاستماع '+(Number(item.score)||0)+'%'));
+    if(item.meaningScore!==null&&item.meaningScore!==undefined&&Number.isFinite(Number(item.meaningScore))){
+      scores.appendChild(el('span','saved-snapshot-meaning-score','الفهم '+Number(item.meaningScore)+'%'));
+    }else{
+      scores.appendChild(el('span','saved-snapshot-meaning-score is-unavailable','الفهم —'));
+    }
+    top.append(details,scores);row.appendChild(top);
     if(item.previousScore!==null&&item.previousScore!==undefined){
       const delta=(Number(item.score)||0)-Number(item.previousScore);
       row.appendChild(el('div','saved-snapshot-trend '+(delta>0?'up':(delta<0?'down':'same')),
-        delta>0?'تحسن '+delta+' نقاط مقارنة بالمحاولة السابقة':(delta<0?'انخفاض '+Math.abs(delta)+' نقطة مقارنة بالمحاولة السابقة':'النتيجة مماثلة للمحاولة السابقة')));
+        delta>0?'تحسن الاستماع '+delta+' نقطة مقارنة بالمحاولة السابقة':(delta<0?'انخفاض الاستماع '+Math.abs(delta)+' نقطة مقارنة بالمحاولة السابقة':'نتيجة الاستماع مماثلة للمحاولة السابقة')));
     }else{
-      row.appendChild(el('div','saved-snapshot-trend same','خط الأساس الأول لهذه الفقرة'));
+      row.appendChild(el('div','saved-snapshot-trend same','خط الأساس الأول لدقة الاستماع لهذه الفقرة'));
+    }
+    if(item.meaningScore!==null&&item.meaningScore!==undefined&&item.previousMeaningScore!==null&&item.previousMeaningScore!==undefined){
+      const meaningDelta=Number(item.meaningScore)-Number(item.previousMeaningScore);
+      row.appendChild(el('div','saved-snapshot-trend '+(meaningDelta>0?'up':(meaningDelta<0?'down':'same')),
+        meaningDelta>0?'تحسن الفهم '+meaningDelta+' نقطة مقارنة بالمحاولة السابقة':(meaningDelta<0?'انخفاض الفهم '+Math.abs(meaningDelta)+' نقطة مقارنة بالمحاولة السابقة':'نتيجة الفهم مماثلة للمحاولة السابقة')));
     }
     const review=document.createElement('details');
     review.className='saved-snapshot-details';
-    const summary=document.createElement('summary');summary.textContent='عرض شرحي وإجابتي المحفوظين';
+    const summary=document.createElement('summary');summary.textContent='عرض شرحي وإجابتي والمرجع المحفوظ';
     const meaningLabel=el('div','saved-snapshot-meta','شرحك بالعربية');
     const meaning=el('div','saved-snapshot-answer',item.arabicExplanation||'لم يُكتب شرح بالعربية في هذه المرحلة.');
+    const matchedLabel=el('div','saved-snapshot-meta','أفكار التقطتها إجابتك');
+    const matched=el('div','saved-snapshot-answer',Array.isArray(item.meaningMatched)&&item.meaningMatched.length?item.meaningMatched.join(' · '):'لا توجد بيانات محفوظة عن عناصر الفهم لهذه المحاولة.');
+    const missingLabel=el('div','saved-snapshot-meta','أفكار تحتاج إلى مراجعة');
+    const missing=el('div','saved-snapshot-answer',Array.isArray(item.meaningMissing)&&item.meaningMissing.length?item.meaningMissing.join(' · '):'لا توجد عناصر ناقصة محفوظة لهذه المحاولة.');
+    const translationLabel=el('div','saved-snapshot-meta','الترجمة العربية المرجعية');
+    const translation=el('div','saved-snapshot-answer translation',item.referenceTranslation||'لم تكن الترجمة المرجعية محفوظة في هذه اللقطة القديمة؛ افتح الدرس لعرض الترجمة الحالية.');
     const englishLabel=el('div','saved-snapshot-meta','النص الإنجليزي الذي كتبته');
     const typed=el('div','saved-snapshot-answer english',item.typedEnglish||'لم تُكتب إجابة إنجليزية في هذه المرحلة.');
-    const sourceLabel=el('div','saved-snapshot-meta','النص المرجعي للفقرة');
+    const sourceLabel=el('div','saved-snapshot-meta','النص الإنجليزي المرجعي');
     const source=el('div','saved-snapshot-answer original',item.sourceText||'ارجع إلى الدرس لعرض النص المرجعي.');
-    review.append(summary,meaningLabel,meaning,englishLabel,typed,sourceLabel,source);
+    review.append(summary,meaningLabel,meaning,matchedLabel,matched,missingLabel,missing,
+      translationLabel,translation,englishLabel,typed,sourceLabel,source);
     row.appendChild(review);
     const link=el('a','saved-snapshot-open','افتح الدرس وراجع هذه الفقرة');
     link.href='./lesson.html?id='+encodeURIComponent(item.lessonId)+'#turn-'+Number(item.turnIndex||0);
