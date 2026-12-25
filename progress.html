@@ -101,6 +101,19 @@ button{background:#edf3ed;color:#2a5548;border-color:#d9e3d9}.btn-danger{backgro
 #cloud-sync-panel .cloud-toggle{background:#edf4ed!important;color:#245e4f!important;border-color:#d8e3d9!important}
 #cloud-sync-panel #cloud-sync-status{color:#536a60!important}#cloud-sync-panel .cloud-note{color:#6d7c72!important}
 @media(max-width:560px){.course-progress-row{gap:4px 8px}.course-progress-title{font-size:12px}.course-progress-action{padding:5px 7px}.dictation-row{align-items:flex-start}.dictation-score-pill{font-size:13px}}
+.saved-snapshot{padding:13px 2px;border-bottom:1px solid #edf0e9}
+.saved-snapshot:last-child{border-bottom:0}
+.saved-snapshot-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.saved-snapshot-title{font-weight:800;font-size:13px;color:#30483e}
+.saved-snapshot-meta{font-size:11px;color:#78857b;margin-top:3px}
+.saved-snapshot-score{font-size:15px;font-weight:900;color:#226d57;background:#edf5ef;border:1px solid #dceadd;border-radius:9px;padding:5px 9px;white-space:nowrap}
+.saved-snapshot-trend{display:inline-block;margin-top:5px;font-size:11px;font-weight:800}
+.saved-snapshot-trend.up{color:#207454}.saved-snapshot-trend.down{color:#b04c45}.saved-snapshot-trend.same{color:#748176}
+.saved-snapshot-details{margin-top:9px;border:1px solid #e6ebe3;border-radius:9px;background:#fafbf8;padding:8px 10px}
+.saved-snapshot-details summary{cursor:pointer;color:#276c59;font-size:11px;font-weight:800}
+.saved-snapshot-answer{margin-top:8px;font-size:12px;color:#53665a;white-space:pre-wrap;overflow-wrap:anywhere}
+.saved-snapshot-answer.english{direction:ltr;text-align:left;font-size:13px;color:#31483b}
+.saved-snapshot-open{display:inline-block;margin-top:7px;font-size:11px}
 </style>
 </head>
 <body>
@@ -116,6 +129,7 @@ button{background:#edf3ed;color:#2a5548;border-color:#d9e3d9}.btn-danger{backgro
   <section id="learning-overview" class="metrics learning-overview" aria-live="polite"></section>
   <section class="panel learning-panel"><div class="panel-head"><div><h2>مسار الدروس</h2><p>آخر موضع وصلت إليه في كل درس، مع رابط للمتابعة من المكان نفسه.</p></div></div><div id="course-progress" class="course-progress-list"></div></section>
   <section class="panel learning-panel"><div class="panel-head"><div><h2>نتائج اختبار الاستماع والكتابة</h2><p>آخر المحاولات المسجلة ودرجاتها، مع الرجوع إلى الدرس والفقرة.</p></div></div><div id="recent-dictation" class="recent-dictation-list"></div></section>
+  <section class="panel learning-panel"><div class="panel-head"><div><h2>مراحل محفوظة للمقارنة</h2><p>المحاولات التي اخترت حفظها يدوياً، بما فيها شرحك بالعربية وإجابتك الإنجليزية ودرجة كل مرحلة.</p></div></div><div id="saved-dictation-snapshots" class="saved-snapshots-list"></div></section>
   <section id="overview" class="metrics" aria-live="polite"></section>
 
   <section class="panel">
