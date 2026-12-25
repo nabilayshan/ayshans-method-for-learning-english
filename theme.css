@@ -362,3 +362,14 @@ header .hero p{color:#7185a3}
 #audio-player{display:none!important}
 #audio-box{background:transparent!important;border:0!important;box-shadow:none!important;padding:2px 4px!important;margin-bottom:4px!important}
 #player-hint{text-align:center;margin:0!important;font-size:10px!important}
+
+.learning-steps{display:grid;gap:12px}
+.steps-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.step-card{position:relative;overflow:hidden;display:grid;gap:5px;padding:14px;border-radius:14px;border:1px solid #dbe7f8;background:linear-gradient(145deg,#fff,#f1f6ff)}
+.step-card span{font-size:9px;font-weight:900;letter-spacing:.12em;color:#6d98d8}
+.step-card strong{color:#264f8e;font-size:12px}
+.step-card small{color:#7b8eaa;font-size:10px;line-height:1.6}
+.step-card:after{content:"";position:absolute;left:-15px;bottom:-25px;width:60px;height:60px;border-radius:50%;background:#e2edff80}
+.course-meta{flex-wrap:wrap}
+@media(max-width:760px){.steps-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.step-card{padding:11px}.step-card small{font-size:9px}}
