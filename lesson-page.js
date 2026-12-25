@@ -789,7 +789,7 @@ async function start(){
     }
     const canResumeFromScrub=!!useScrubbedPosition&&lastScrubbedTurnIndex===repeatIndex&&Number.isFinite(lastScrubbedTime);
     const target=canResumeFromScrub?lastScrubbedTime:getTurnStart(repeatIndex)+0.01;
-    if(canResumeFromScrub){lastScrubbedTurnIndex=null;lastScrubbedTime=null;}
+    if(canResumeFromScrub||!useScrubbedPosition){lastScrubbedTurnIndex=null;lastScrubbedTime=null;}
     paragraphStopIndex=repeatIndex;completedParagraph=null;lastMark='';
     expectedInternalSeek={turnIndex:repeatIndex,target:target};audio.currentTime=target;
     saveLearningProgress(repeatIndex,false);
