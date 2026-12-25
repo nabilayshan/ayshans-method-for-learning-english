@@ -10,7 +10,11 @@ function normalizeWord(value){
 }
 
 function tokenize(value){
-  return String(value || '').trim().split(/\s+/).filter(Boolean).map(function(text){
+  // Compare lexical words rather than whitespace chunks. Punctuation and
+  // spacing are ignored; apostrophes remain inside contractions.
+  const source = String(value || '').normalize('NFKC');
+  const matches = source.match(/[a-z0-9]+(?:['’`][a-z0-9]+)*/gi) || [];
+  return matches.map(function(text){
     return {text:text, normalized:normalizeWord(text)};
   }).filter(function(item){ return item.normalized.length > 0; });
 }
