@@ -1006,24 +1006,42 @@ async function start(){
       .replace(/ة/g,'ه')
       .replace(/ؤ/g,'و')
       .replace(/ئ/g,'ي')
+      .replace(/[،؛؟٪٬٫]/g,' ')
       .replace(/[^\u0600-\u06FFa-zA-Z0-9\s]/g,' ')
       .replace(/\s+/g,' ')
       .trim()
       .toLowerCase();
   }
 
+  function normalizeMeaningToken(token){
+    let value=String(token||'');
+    if(value.indexOf('بال')===0&&value.length>4)value=value.slice(2);
+    else if(value.indexOf('لل')===0&&value.length>4)value=value.slice(2);
+    if(value.indexOf('ال')===0&&value.length>3)value=value.slice(2);
+    return value;
+  }
+
   function meaningPhraseCovered(studentText, variants){
+    const studentTokens=normalizeMeaningText(studentText).split(' ').filter(Boolean);
     for(const variant of variants){
-      const target=normalizeMeaningText(variant);
-      if(!target)continue;
-      const padded=' '+studentText+' ';
-      const marker=' '+target+' ';
-      const at=padded.indexOf(marker);
-      if(at<0)continue;
-      const prefix=padded.slice(Math.max(0,at-22),at);
-      // Do not award a positive concept when the learner explicitly negates it.
-      if(/(?:^|\s)(?:لا|ليس|ليست|لم|لن|بدون|دون)(?:\s+\S+){0,2}\s*$/i.test(prefix))continue;
-      return true;
+      const variantTokens=normalizeMeaningText(variant).split(' ').filter(Boolean).map(normalizeMeaningToken);
+      if(!variantTokens.length||variantTokens.length>studentTokens.length)continue;
+      for(let start=0;start<=studentTokens.length-variantTokens.length;start++){
+        let matched=true;
+        for(let offset=0;offset<variantTokens.length;offset++){
+          if(normalizeMeaningToken(studentTokens[start+offset])!==variantTokens[offset]){
+            matched=false;
+            break;
+          }
+        }
+        if(!matched)continue;
+        const preceding=studentTokens.slice(Math.max(0,start-3),start);
+        const negationIndex=preceding.lastIndexOf('لا');
+        const hasDirectNegation=preceding.some(token=>['ليس','ليست','لم','لن','بدون','دون'].includes(token));
+        const hasNegatedLa=negationIndex>=0&&preceding[negationIndex+1]!=='يزال'&&preceding[negationIndex+1]!=='زال';
+        if(hasDirectNegation||hasNegatedLa)continue;
+        return true;
+      }
     }
     return false;
   }
