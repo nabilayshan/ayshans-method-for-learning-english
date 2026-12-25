@@ -1,6 +1,8 @@
 (function(){
 'use strict';
 const KEY='ayshan-errors-v1';
+const PROGRESS_KEY='ayshan-learning-progress-v1';
+const PRACTICE_KEY='ayshan-practice-v1';
 const CATEGORIES={
   spelling:{label:'إملاء',color:'#e34d4d'},
   pronunciation:{label:'صوت',color:'#3488e5'},
@@ -21,6 +23,65 @@ function readStore(){
 function saveStore(store){
   try{localStorage.setItem(KEY,JSON.stringify(store));return true;}
   catch(_){status('تعذر حفظ التغيير. مساحة التخزين في المتصفح قد تكون ممتلئة.');return false;}
+}
+function readJSON(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'')||fallback;}catch(_){return fallback;}}
+function lessonList(){return Array.isArray(window.LESSONS)?window.LESSONS:[];}
+function collectDictationAttempts(){
+  const db=readJSON(PRACTICE_KEY,{});
+  const attempts=[];
+  Object.keys(db&&typeof db==='object'?db:{}).forEach(id=>{
+    const record=db[id]||{};
+    (Array.isArray(record.dictationAttempts)?record.dictationAttempts:[]).forEach(item=>{
+      attempts.push({...item,lessonId:String(id),lessonTitle:lessonList()[Number(id)]?.title||('الدرس '+(Number(id)+1))});
+    });
+  });
+  return attempts.sort((a,b)=>Number(b.createdAt)-Number(a.createdAt));
+}
+function renderLearningOverview(){
+  const progress=readJSON(PROGRESS_KEY,{});
+  const rows=Object.values(progress&&typeof progress==='object'?progress:{});
+  const attempts=collectDictationAttempts();
+  const avg=attempts.length?Math.round(attempts.reduce((sum,item)=>sum+(Number(item.score)||0),0)/attempts.length):0;
+  const visited=rows.filter(item=>Number(item.lastOpenedAt)>0).length;
+  const last=rows.slice().sort((a,b)=>Number(b.updatedAt)-Number(a.updatedAt))[0];
+  const metrics=[
+    ['دروس بدأت بها',visited,'الدروس التي فتحتها على هذا الحساب أو الجهاز'],
+    ['محاولات الاستماع',attempts.length,'اختبارات الإملاء المسجلة'],
+    ['متوسط الدرجات',attempts.length?avg+'%':'—','متوسط نتائج محاولاتك المسجلة'],
+    ['آخر نشاط',last?stamp(last.updatedAt):'—',last?(last.lessonTitle||'آخر درس'):'لم يبدأ نشاط بعد']
+  ];
+  const root=$('learning-overview');if(!root)return;root.replaceChildren();
+  metrics.forEach(item=>{const card=el('div','metric');card.append(el('span','label',item[0]),el('strong','',item[1]),el('small','',item[2]));root.appendChild(card);});
+}
+function renderCourseProgress(){
+  const root=$('course-progress');if(!root)return;
+  const progress=readJSON(PROGRESS_KEY,{}),lessons=lessonList();root.replaceChildren();
+  if(!lessons.length){addEmpty(root,'لا توجد دروس متاحة حالياً.');return;}
+  lessons.forEach((lesson,index)=>{
+    const record=progress[String(index)]||{},total=Array.isArray(lesson.turns)?lesson.turns.length:0;
+    const active=Number(record.lastOpenedAt)>0,visited=Number(record.furthestTurnIndex);
+    const reached=active?Math.max(0,Math.min(total,visited+1)):0,percent=total?Math.round(reached/total*100):0;
+    const row=el('div','course-progress-row'),info=el('div','');
+    info.append(el('div','course-progress-title',lesson.title||('الدرس '+(index+1))),
+      el('div','course-progress-sub',active?'آخر موضع وصلت إليه: الفقرة '+(Number(record.lastTurnIndex||0)+1)+' من '+total:'لم تبدأ هذا الدرس بعد'));
+    const action=el('a','course-progress-action',active?'متابعة الدرس':'ابدأ الدرس');
+    action.href='./lesson.html?id='+index+(active?'#turn-'+Number(record.lastTurnIndex||0):'');
+    row.append(info,el('div','course-progress-meta',active?percent+'% من الفقرات':'جديد'),action);
+    const track=el('div','course-progress-track'),fill=el('div','course-progress-fill');fill.style.width=percent+'%';
+    track.appendChild(fill);row.appendChild(track);root.appendChild(row);
+  });
+}
+function renderRecentDictation(){
+  const root=$('recent-dictation');if(!root)return;root.replaceChildren();
+  const attempts=collectDictationAttempts().slice(0,8);
+  if(!attempts.length){addEmpty(root,'ستظهر هنا نتائج اختبارات الاستماع والكتابة بعد إرسال أول إجابة.');return;}
+  attempts.forEach(item=>{
+    const row=el('div','dictation-row'),details=el('div','');
+    details.append(el('div','dictation-row-title',item.lessonTitle),
+      el('div','dictation-row-meta','الفقرة '+(Number(item.turnIndex||0)+1)+' · '+stamp(item.createdAt)));
+    const link=el('a','','مراجعة الدرس');link.href='./lesson.html?id='+encodeURIComponent(item.lessonId)+'#turn-'+Number(item.turnIndex||0);
+    const score=el('span','dictation-score-pill',(Number(item.score)||0)+'%');details.appendChild(link);row.append(details,score);root.appendChild(row);
+  });
 }
 function status(message){$('status').textContent=message||'';}
 function stamp(value){
@@ -187,6 +248,9 @@ function renderHistory(store){
 }
 function renderAll(){
   const store=readStore();
+  renderLearningOverview();
+  renderCourseProgress();
+  renderRecentDictation();
   renderOverview(store);
   renderCategories(store);
   renderWeekly(store);
