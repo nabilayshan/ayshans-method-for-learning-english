@@ -570,7 +570,7 @@ async function start(){
       dictationResult.hidden=true;
       dictationCards[turnIndex].lastComparison=null;
       dictationCards[turnIndex].lastMeaningResult=null;
-      dictationCards[turnIndex].savedSnapshotId=null
+      dictationCards[turnIndex].savedSnapshotId=null;
       dictationSave.disabled=true;
       dictationSave.textContent='حفظ نتيجتك كما هي';
     }
@@ -580,6 +580,7 @@ async function start(){
       dictationTextarea.value='';
       dictationResult.hidden=true;
       dictationCards[turnIndex].lastComparison=null;
+      dictationCards[turnIndex].lastMeaningResult=null;
       dictationCards[turnIndex].savedSnapshotId=null;
       dictationSave.disabled=true;
       dictationSave.textContent='حفظ نتيجتك كما هي';
