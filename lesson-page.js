@@ -470,7 +470,7 @@ async function start(){
 
     const dictationHint=document.createElement('p');
     dictationHint.className='dictation-hint';
-    dictationHint.textContent='استمع إلى الفقرة دون النظر إلى نصها، ثم اكتب ما تسمعه. يمكنك إعادة الاستماع قبل إظهار النتيجة.';
+    dictationHint.textContent='استمع إلى الفقرة دون النظر إلى نصها، ثم اكتب ما تسمعه. يمكنك إعادة الاستماع قبل إظهار النتيجة. لا تؤثر المسافات أو علامات الترقيم في النتيجة؛ التركيز على الكلمات والتهجئة.';
 
     const dictationListen=document.createElement('button');
     dictationListen.type='button';
@@ -571,6 +571,14 @@ async function start(){
     turnsRoot.appendChild(card);
     turnEls.push(card);
   });
+  const resumeMatch = location.hash.match(/^#turn-(\d+)$/);
+  if (resumeMatch) {
+    const resumeIndex = Number(resumeMatch[1]);
+    requestAnimationFrame(function(){
+      const resumeCard = turnEls[resumeIndex];
+      if (resumeCard) resumeCard.scrollIntoView({block:'start',behavior:'auto'});
+    });
+  }
   applyErrorHighlights();
   window.addEventListener('storage', function(event){
     if (event.key === ERRORS_KEY) applyErrorHighlights();
@@ -1047,6 +1055,8 @@ async function start(){
     $('player-hint').textContent='الصوت جاهز. عُيّر توقيت الفقرات مع مدة ملف الصوت، ويُقدّر تظليل الكلمات وفق المقاطع الصوتية وعلامات الوقف.';
     refreshOffline();
   });
+  // Cached audio can expose metadata before this listener is attached.
+  if (audio.readyState >= 1) calibrateTimingToAudio();
   audio.addEventListener('canplay', function(){ $('player-hint').textContent = 'يمكنك التشغيل الآن.'; });
   audio.addEventListener('error', function(){
     if (sourceIndex < audioSources.length - 1) {
