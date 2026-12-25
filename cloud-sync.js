@@ -10,7 +10,8 @@
     'ayshan-errors-v1',
     'ayshan-reading-enabled-v1',
     'ayshan-selection-tool-enabled-v1',
-    'ayshan-learning-progress-v1'
+    'ayshan-learning-progress-v1',
+    'ayshan-dictation-snapshots-v1'
   ];
 
   const originalSetItem = Storage.prototype.setItem;

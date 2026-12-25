@@ -3,6 +3,7 @@
 const KEY='ayshan-errors-v1';
 const PROGRESS_KEY='ayshan-learning-progress-v1';
 const PRACTICE_KEY='ayshan-practice-v1';
+const SNAPSHOTS_KEY='ayshan-dictation-snapshots-v1';
 const CATEGORIES={
   spelling:{label:'إملاء',color:'#e34d4d'},
   pronunciation:{label:'صوت',color:'#3488e5'},
@@ -72,15 +73,68 @@ function renderCourseProgress(){
   });
 }
 function renderRecentDictation(){
-  const root=$('recent-dictation');if(!root)return;root.replaceChildren();
+  const root=$('recent-dictation');
+  if(!root)return;
+  root.replaceChildren();
   const attempts=collectDictationAttempts().slice(0,8);
   if(!attempts.length){addEmpty(root,'ستظهر هنا نتائج اختبارات الاستماع والكتابة بعد إرسال أول إجابة.');return;}
   attempts.forEach(item=>{
     const row=el('div','dictation-row'),details=el('div','');
     details.append(el('div','dictation-row-title',item.lessonTitle),
       el('div','dictation-row-meta','الفقرة '+(Number(item.turnIndex||0)+1)+' · '+stamp(item.createdAt)));
-    const link=el('a','','مراجعة الدرس');link.href='./lesson.html?id='+encodeURIComponent(item.lessonId)+'#turn-'+Number(item.turnIndex||0);
-    const score=el('span','dictation-score-pill',(Number(item.score)||0)+'%');details.appendChild(link);row.append(details,score);root.appendChild(row);
+    const link=el('a','','مراجعة الدرس');
+    link.href='./lesson.html?id='+encodeURIComponent(item.lessonId)+'#turn-'+Number(item.turnIndex||0);
+    const score=el('span','dictation-score-pill',(Number(item.score)||0)+'%');
+    details.appendChild(link);row.append(details,score);root.appendChild(row);
+  });
+}
+function renderSavedSnapshots(){
+  const root=$('saved-dictation-snapshots');
+  if(!root)return;
+  root.replaceChildren();
+  const store=readJSON(SNAPSHOTS_KEY,{version:1,items:[]});
+  const items=Array.isArray(store.items)?store.items:[];
+  if(!items.length){
+    addEmpty(root,'لم تحفظ مراحل مقارنة بعد. من بطاقة الاختبار اضغط «حفظ نتيجتك كما هي» بعد ظهور النتيجة.');
+    return;
+  }
+  const chronological=items.slice().sort((a,b)=>Number(a.createdAt)-Number(b.createdAt));
+  const previousScore=new Map();
+  chronological.forEach(item=>{
+    const key=String(item.lessonId)+'|'+String(item.turnIndex);
+    item.previousScore=previousScore.has(key)?previousScore.get(key):null;
+    previousScore.set(key,Number(item.score)||0);
+  });
+  items.slice().sort((a,b)=>Number(b.createdAt)-Number(a.createdAt)).slice(0,30).forEach(item=>{
+    const row=el('article','saved-snapshot');
+    const top=el('div','saved-snapshot-top');
+    const details=el('div','');
+    details.append(el('div','saved-snapshot-title',item.lessonTitle||('الدرس '+(Number(item.lessonId)+1))),
+      el('div','saved-snapshot-meta','الفقرة '+(Number(item.turnIndex||0)+1)+' · '+stamp(item.createdAt)));
+    const score=el('span','saved-snapshot-score',(Number(item.score)||0)+'%');
+    top.append(details,score);row.appendChild(top);
+    if(item.previousScore!==null&&item.previousScore!==undefined){
+      const delta=(Number(item.score)||0)-Number(item.previousScore);
+      row.appendChild(el('div','saved-snapshot-trend '+(delta>0?'up':(delta<0?'down':'same')),
+        delta>0?'تحسن '+delta+' نقاط مقارنة بالمحاولة السابقة':(delta<0?'انخفاض '+Math.abs(delta)+' نقطة مقارنة بالمحاولة السابقة':'النتيجة مماثلة للمحاولة السابقة')));
+    }else{
+      row.appendChild(el('div','saved-snapshot-trend same','خط الأساس الأول لهذه الفقرة'));
+    }
+    const review=document.createElement('details');
+    review.className='saved-snapshot-details';
+    const summary=document.createElement('summary');summary.textContent='عرض شرحي وإجابتي المحفوظين';
+    const meaningLabel=el('div','saved-snapshot-meta','شرحك بالعربية');
+    const meaning=el('div','saved-snapshot-answer',item.arabicExplanation||'لم يُكتب شرح بالعربية في هذه المرحلة.');
+    const englishLabel=el('div','saved-snapshot-meta','النص الإنجليزي الذي كتبته');
+    const typed=el('div','saved-snapshot-answer english',item.typedEnglish||'لم تُكتب إجابة إنجليزية في هذه المرحلة.');
+    const sourceLabel=el('div','saved-snapshot-meta','النص المرجعي للفقرة');
+    const source=el('div','saved-snapshot-answer original',item.sourceText||'ارجع إلى الدرس لعرض النص المرجعي.');
+    review.append(summary,meaningLabel,meaning,englishLabel,typed,sourceLabel,source);
+    row.appendChild(review);
+    const link=el('a','saved-snapshot-open','افتح الدرس وراجع هذه الفقرة');
+    link.href='./lesson.html?id='+encodeURIComponent(item.lessonId)+'#turn-'+Number(item.turnIndex||0);
+    row.appendChild(link);
+    root.appendChild(row);
   });
 }
 function status(message){$('status').textContent=message||'';}
@@ -251,6 +305,7 @@ function renderAll(){
   renderLearningOverview();
   renderCourseProgress();
   renderRecentDictation();
+  renderSavedSnapshots();
   renderOverview(store);
   renderCategories(store);
   renderWeekly(store);
