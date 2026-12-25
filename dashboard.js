@@ -78,6 +78,12 @@ function appendCards(root,items,isSeries){
  if(!items.length){root.appendChild(element('div','empty','ستظهر الدروس هنا عند إضافتها.'));return;}
  items.forEach(item=>root.appendChild(courseCard(item,isSeries)));
 }
+function appendMixedCards(root,items){
+ if(!root)return;
+ root.replaceChildren();
+ if(!items.length){root.appendChild(element('div','empty','ستظهر الدروس هنا عند إضافتها.'));return;}
+ items.forEach(item=>root.appendChild(courseCard(item,!!item.items)));
+}
 function renderMetrics(data){
  const all=lessons();
  const allTotal=all.reduce((s,l)=>s+(l.turns||[]).length,0);
@@ -159,8 +165,8 @@ function render(data){
  appendCards($('series-list'),data.series,true);
  appendCards($('single-list'),data.singles,false);
  const allCards=data.series.concat(data.singles.map(item=>({...item,id:'lesson-'+item.index,title:item.lesson.title,description:item.lesson.subtitle,percent:item.progress.percent,started:item.progress.started,complete:item.progress.complete,total:item.progress.total,visited:item.progress.visited})));
- appendCards($('home-path-preview'),allCards.slice(0,4),allCards.slice(0,4).map(x=>!!x.items));
- appendCards($('account-paths'),allCards,allCards.map(x=>!!x.items));
+ appendMixedCards($('home-path-preview'),allCards.slice(0,4));
+ appendMixedCards($('account-paths'),allCards);
  const pathCount=$('paths-count');
  if(pathCount)pathCount.textContent=data.series.length+' سلاسل · '+data.singles.length+' دروس مستقلة';
  renderMetrics(data);
