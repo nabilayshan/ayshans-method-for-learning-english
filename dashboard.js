@@ -67,8 +67,9 @@ function courseCard(item,isSeries){
  progress.append(track,percent);
  const meta=element('div','course-meta');
  const count=element('span','',isSeries?p.items.length+' دروس':p.total+' فقرة');
- const done=element('span','',isSeries?p.completeLessons+' من '+p.items.length+' دروس مكتملة':p.visited+' من '+p.total+' فقرات');
- meta.append(count,done);
+ const done=element('span','',isSeries?p.completeLessons+' من '+p.items.length+' مكتملة':p.visited+' من '+p.total+' فقرات');
+ const remaining=element('span','',p.percent>=100?'اكتمل المسار':'متبقي '+(100-p.percent)+'%');
+ meta.append(count,done,remaining);
  a.append(top,title,sub,progress,meta);
  return a;
 }
