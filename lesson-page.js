@@ -1205,7 +1205,7 @@ async function start(){
     meaningBox.appendChild(meaningBar);
     const meaningNote=document.createElement('p');
     meaningNote.className='dictation-meaning-note';
-    meaningNote.textContent='هذا تقييم مستقل عن الإملاء الإنجليزي. تُحسب الدرجة من الأفكار الأساسية المحددة للفقرة، مع قبول صيغ عربية بديلة مدرجة في معيارها؛ ولا يُشترط نقل الترجمة حرفيًا. قد لا يتعرف المصحح الآلي على كل تعبير صحيح غير مدرج.';
+    meaningNote.textContent='تُقيّم الدرجة فهم الأفكار، لا تطابق الكلمات. قد لا يتعرف المصحح على بعض الصياغات البديلة.';
     meaningBox.appendChild(meaningNote);
     appendMeaningItems(meaningBox,'أفكار التقطتها إجابتك',meaningResult.matched,'is-matched','لم تُرصد عناصر واضحة بعد.');
     appendMeaningItems(meaningBox,'أفكار تحتاج إلى مراجعة',meaningResult.missing,'is-missing','التقطت جميع عناصر الفهم المحددة لهذه الفقرة.');
