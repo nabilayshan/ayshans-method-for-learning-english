@@ -210,6 +210,8 @@ window.addEventListener('ay-account-change',event=>renderAccountUser(event.detai
 window.addEventListener('storage',event=>{
  if(event.key===PROGRESS_KEY||event.key===PRACTICE_KEY)render(getCourses());
 });
+window.addEventListener('pageshow',()=>render(getCourses()));
+window.addEventListener('focus',()=>render(getCourses()));
 document.addEventListener('DOMContentLoaded',function(){
  const data=getCourses();
  render(data);
