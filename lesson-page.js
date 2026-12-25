@@ -487,7 +487,7 @@ async function start(){
     const meaningTitle=document.createElement('h4');
     meaningTitle.textContent='1. اشرح المعنى بالعربية';
     const meaningHint=document.createElement('p');
-    meaningHint.textContent='اكتب بالعربية شرحاً وترجمةً لما فهمته من الفقرة، قبل أن تنظر إلى النص الأصلي أو تبحث عن الترجمة.';
+    meaningHint.textContent='اكتب بالعربية شرحاً وترجمةً لما فهمته من الفقرة، قبل أن تنظر إلى النص الأصلي أو تبحث عن الترجمة. يُحفظ شرحك للمراجعة، بينما تقيس النسبة دقة الإملاء الإنجليزي فقط.';
     const dictationMeaningTextarea=document.createElement('textarea');
     dictationMeaningTextarea.className='dictation-meaning-input';
     dictationMeaningTextarea.rows=4;
@@ -1143,6 +1143,7 @@ async function start(){
       turnIndex:index,
       arabicExplanation:String(entry.meaningTextarea.value||'').trim(),
       typedEnglish:String(entry.textarea.value||''),
+      sourceText:String(L.turns[index].text||''),
       score:Number(comparison.score)||0,
       counts:{
         correct:Number(comparison.counts.correct)||0,
