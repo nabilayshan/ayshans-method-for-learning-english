@@ -52,13 +52,42 @@
     const authForm = document.getElementById('cloud-sync-auth-form');
     const account = document.getElementById('cloud-sync-account');
     const email = document.getElementById('cloud-sync-email-label');
+    const name = document.getElementById('cloud-sync-user-name');
+    const avatar = document.getElementById('cloud-sync-avatar');
+    const avatarFallback = document.getElementById('cloud-sync-avatar-fallback');
     if (authForm) authForm.hidden = !!activeUser;
     if (account) account.hidden = !activeUser;
+    const metadata = activeUser && activeUser.user_metadata ? activeUser.user_metadata : {};
+    const displayName = activeUser
+      ? (metadata.full_name || metadata.name || metadata.given_name || (activeUser.email || '').split('@')[0] || 'متعلم')
+      : 'حسابك التعليمي';
+    if (name) name.textContent = displayName;
     if (email && activeUser) email.textContent = activeUser.email || 'حسابك متصل';
+    if (avatar && avatarFallback) {
+      const imageUrl = metadata.avatar_url || metadata.picture || '';
+      let safeImage = '';
+      try {
+        const parsed = new URL(imageUrl);
+        if (parsed.protocol === 'https:') safeImage = parsed.href;
+      } catch (_) {}
+      if (activeUser && safeImage) {
+        avatar.src = safeImage;
+        avatar.alt = 'الصورة الشخصية لحساب ' + displayName;
+        avatar.hidden = false;
+        avatarFallback.hidden = true;
+      } else {
+        avatar.removeAttribute('src');
+        avatar.hidden = true;
+        avatarFallback.textContent = displayName.trim().slice(0, 1).toUpperCase() || 'A';
+        avatarFallback.hidden = !activeUser;
+      }
+    }
+    window.AyshanAccount = activeUser;
+    window.dispatchEvent(new CustomEvent('ay-account-change', { detail: { user: activeUser } }));
     if (activeUser) {
-      setStatus('الحساب متصل. جارٍ التحقق من البيانات المحفوظة…');
+      setStatus('الحساب متصل. جارٍ مزامنة تقدمك…');
     } else {
-      setStatus('لم تسجل الدخول بعد. سيستمر الحفظ المحلي والعمل دون إنترنت.');
+      setStatus('لم تسجل الدخول بعد. الحفظ المحلي يعمل على هذا الجهاز.');
     }
   }
 
@@ -93,13 +122,16 @@
       '<button type="button" class="cloud-toggle" id="cloud-sync-toggle" aria-expanded="false"><span>☁ الحساب والحفظ السحابي</span><span id="cloud-sync-arrow">＋</span></button>',
       '<div class="cloud-content" id="cloud-sync-content" hidden>',
       '<form id="cloud-sync-auth-form">',
-      '<label for="cloud-sync-email">البريد الإلكتروني للحساب</label>',
+      '<button type="button" class="cloud-google-action" id="cloud-sync-google"><span class="google-mark" aria-hidden="true">G</span><span>متابعة باستخدام Google</span></button>',
+      '<p class="cloud-note">اختر حساب Google الذي تريد ربط تقدمك به. سيُطلب منك تحديد الحساب عند كل تسجيل دخول.</p>',
+      '<div class="cloud-auth-separator">أو</div>',
+      '<details class="cloud-email-fallback"><summary>استخدام البريد الإلكتروني بدلًا من Google</summary><div class="cloud-email-fields">',
+      '<label for="cloud-sync-email">البريد الإلكتروني</label>',
       '<input id="cloud-sync-email" name="email" type="email" autocomplete="email" required placeholder="name@example.com">',
-      '<button class="cloud-action" id="cloud-sync-send" type="submit">إرسال رابط تسجيل الدخول</button>',
-      '<p class="cloud-note">سنرسل رابطاً آمناً إلى بريدك. لا تحتاج إلى إنشاء كلمة مرور هنا.</p>',
-      '<p class="cloud-note">بعد إرسال الرابط إلى بريدك، افتحه لإكمال الدخول وربط تقدمك بالحساب.</p>',
+      '<button class="cloud-action" id="cloud-sync-send" type="submit">إرسال رابط الدخول</button>',
+      '</div></details>',
       '</form>',
-      '<div id="cloud-sync-account" hidden><div id="cloud-sync-email-label"></div><div class="cloud-actions"><button type="button" class="cloud-action" id="cloud-sync-now">مزامنة الآن</button><button type="button" class="cloud-action" id="cloud-sync-signout">تسجيل الخروج</button></div></div>',
+      '<div id="cloud-sync-account" hidden><div class="cloud-profile"><img id="cloud-sync-avatar" class="cloud-avatar" alt="" hidden><span id="cloud-sync-avatar-fallback" class="cloud-avatar cloud-avatar-fallback">A</span><div><div id="cloud-sync-user-name" class="cloud-profile-name">حسابك</div><div id="cloud-sync-email-label" class="cloud-profile-email"></div></div></div><div class="cloud-actions"><button type="button" class="cloud-action" id="cloud-sync-now">مزامنة الآن</button><button type="button" class="cloud-action" id="cloud-sync-signout">تسجيل الخروج</button></div></div>',
       '<p id="cloud-sync-status" aria-live="polite">يتم إعداد الحفظ السحابي…</p>',
       '<p class="cloud-note">تظل نسخة هذا الجهاز محفوظة محلياً، ويظل الدرس والصوت متاحين وفق إعدادات العمل دون إنترنت.</p>',
       '</div></div>'
@@ -120,6 +152,31 @@
       content.hidden = !open;
       toggle.setAttribute('aria-expanded', String(open));
       document.getElementById('cloud-sync-arrow').textContent = open ? '−' : '＋';
+    });
+
+    document.getElementById('cloud-sync-google').addEventListener('click', async function () {
+      if (!supabaseClient) {
+        setStatus('خدمة تسجيل الدخول غير جاهزة. تحقق من اتصال الإنترنت ثم أعد تحميل الصفحة.', true);
+        return;
+      }
+      const button = document.getElementById('cloud-sync-google');
+      button.disabled = true;
+      button.textContent = 'جارٍ فتح حساب Google…';
+      try {
+        const redirectTo = 'https://ayshans-method-for-learning-english.vercel.app/index.html';
+        const result = await supabaseClient.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo: redirectTo,
+            queryParams: { prompt: 'select_account' }
+          }
+        });
+        if (result.error) throw result.error;
+      } catch (error) {
+        setStatus('تعذر تسجيل الدخول باستخدام Google: ' + (error && error.message ? error.message : 'تحقق من إعداد موفّر Google في Supabase.'), true);
+        button.disabled = false;
+        button.innerHTML = '<span class="google-mark" aria-hidden="true">G</span><span>متابعة باستخدام Google</span>';
+      }
     });
 
     document.getElementById('cloud-sync-auth-form').addEventListener('submit', async function (event) {
