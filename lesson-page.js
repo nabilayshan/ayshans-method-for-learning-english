@@ -1036,8 +1036,8 @@ async function start(){
         }
         if(!matched)continue;
         const preceding=studentTokens.slice(Math.max(0,start-3),start);
-        const negationIndex=preceding.lastIndexOf('لا');
-        const hasDirectNegation=preceding.some(token=>['ليس','ليست','لم','لن','بدون','دون'].includes(token));
+        const negationIndex=Math.max(preceding.lastIndexOf('لا'),preceding.lastIndexOf('ولا'));
+        const hasDirectNegation=preceding.some(token=>['ليس','ليست','لم','لن','بدون','دون','وليس','وليست','ولم','ولن'].includes(token));
         const hasNegatedLa=negationIndex>=0&&preceding[negationIndex+1]!=='يزال'&&preceding[negationIndex+1]!=='زال';
         if(hasDirectNegation||hasNegatedLa)continue;
         return true;
