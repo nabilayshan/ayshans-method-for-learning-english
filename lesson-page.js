@@ -7,6 +7,7 @@ const DB_KEY = 'ayshan-practice-v1';
 const TRANSLATION_KEY = 'ayshan-translation-cache-v1';
 const READING_SETTINGS_KEY = 'ayshan-reading-enabled-v1';
 const ERRORS_KEY = 'ayshan-errors-v1';
+const LEARNING_PROGRESS_KEY = 'ayshan-learning-progress-v1';
 
 function readJSON(key, fallback){
   try { return JSON.parse(localStorage.getItem(key) || ''); } catch (_) { return fallback; }
@@ -30,6 +31,25 @@ function updateLessonRecord(mutator){
   if (!writeDB(db)) setStatus('تعذر حفظ التغييرات. مساحة التخزين في المتصفح قد تكون ممتلئة.');
 }
 function setStatus(message){ $('status').textContent = message || ''; }
+function saveLearningProgress(turnIndex, opening){
+  const all = readJSON(LEARNING_PROGRESS_KEY, {});
+  const key = String(lessonIndex), old = all[key] && typeof all[key] === 'object' ? all[key] : {};
+  const index = Math.max(0, Number(turnIndex) || 0), now = Date.now();
+  const visited = Array.isArray(old.visitedTurns) ? old.visitedTurns : [];
+  if (visited.indexOf(index) === -1) visited.push(index);
+  old.lessonId = lessonIndex;
+  old.lessonTitle = window.LESSONS && window.LESSONS[lessonIndex] ? window.LESSONS[lessonIndex].title : old.lessonTitle || '';
+  old.lastTurnIndex = index;
+  old.furthestTurnIndex = Math.max(Number(old.furthestTurnIndex) || 0, index);
+  old.turnsTotal = window.LESSONS && window.LESSONS[lessonIndex] && Array.isArray(window.LESSONS[lessonIndex].turns)
+    ? window.LESSONS[lessonIndex].turns.length : Number(old.turnsTotal) || 0;
+  old.visitedTurns = visited.slice(-300);
+  old.progressPercent = old.turnsTotal ? Math.round((old.furthestTurnIndex + 1) / old.turnsTotal * 100) : 0;
+  old.lastOpenedAt = opening ? now : (Number(old.lastOpenedAt) || now);
+  old.updatedAt = now;
+  all[key] = old;
+  try { localStorage.setItem(LEARNING_PROGRESS_KEY, JSON.stringify(all)); } catch (_) {}
+}
 function fail(message){
   $('page-title').textContent = 'تعذر فتح الدرس';
   $('page-sub').textContent = message;
@@ -51,6 +71,7 @@ async function start(){
 
   $('page-title').textContent = L.title;
   $('page-sub').textContent = L.subtitle || '';
+  saveLearningProgress(0, true);
   document.title = L.title + ' — Ayshan\'s Method';
   $('ltitle').textContent = L.title;
   $('lsub').textContent = L.subtitle || '';
@@ -83,6 +104,10 @@ async function start(){
   }
   let repeatTurnIndex = null;
   let repeatSpeechTimer = null;
+  let pendingAudioRepeatIndex = null;
+  let audioTimingReady = false;
+  let expectedInternalSeek = null;
+  let lastTrackedProgressTurn = null;
   const repeatButtons = [];
   function stopSpeechRepeat(){
     if (repeatSpeechTimer) clearTimeout(repeatSpeechTimer);
@@ -129,9 +154,14 @@ async function start(){
   }
   function setRepeatTurn(turnIndex){
     const nextTurn = Number.isInteger(turnIndex) ? turnIndex : null;
-    if (!hasAudio && repeatTurnIndex !== nextTurn) stopSpeechRepeat();
+    if (repeatTurnIndex !== nextTurn) stopSpeechRepeat();
     repeatTurnIndex = nextTurn;
+    if (nextTurn === null) {
+      pendingAudioRepeatIndex = null;
+      expectedInternalSeek = null;
+    }
     updateRepeatButtons();
+    syncDictationButtons();
     if (repeatTurnIndex !== null) {
       setStatus('التكرار المستمر مفعّل للفقرة ' + (repeatTurnIndex + 1) + '. اضغط زر إيقاف التكرار عند الانتهاء.');
     }
@@ -311,13 +341,18 @@ async function start(){
     const mediaDuration=Number(audio.duration);
     if(!Number.isFinite(mediaDuration)||mediaDuration<=0||estimatedTrackDuration<=0)return;
     timingScale=mediaDuration/estimatedTrackDuration;
+    audioTimingReady=true;
     lastMark='';
     if(!audio.seeking)markAt(audio.currentTime||0);
+    if(pendingAudioRepeatIndex!==null&&repeatTurnIndex===pendingAudioRepeatIndex){
+      const pending=pendingAudioRepeatIndex;pendingAudioRepeatIndex=null;beginAudioRepeat(pending);
+    }
   }
 
   L.turns.forEach(function(turn,turnIndex){
     const card = document.createElement('div');
     card.className = 'turn';
+    card.id = 'turn-' + turnIndex;
     card.dataset.speaker = turn.speaker || '';
 
     const cardHeader = document.createElement('div');
@@ -451,6 +486,17 @@ async function start(){
     dictationTextarea.autocapitalize='off';
     dictationTextarea.placeholder='Type the sentence you hear here…';
 
+    const dictationProgress=document.createElement('div');
+    dictationProgress.className='dictation-progress';
+    const dictationProgressTrack=document.createElement('div');
+    dictationProgressTrack.className='dictation-progress-track';
+    const dictationProgressFill=document.createElement('div');
+    dictationProgressFill.className='dictation-progress-fill';
+    const dictationProgressLabel=document.createElement('span');
+    dictationProgressLabel.className='dictation-progress-label';
+    dictationProgressLabel.textContent='0% من الفقرة · النص مخفي أثناء الاستماع';
+    dictationProgressTrack.appendChild(dictationProgressFill);
+    dictationProgress.append(dictationProgressTrack,dictationProgressLabel);
     const dictationActions=document.createElement('div');
     dictationActions.className='dictation-actions';
     const dictationSubmit=document.createElement('button');
@@ -465,16 +511,19 @@ async function start(){
     dictationClose.type='button';
     dictationClose.className='dictation-close';
     dictationClose.textContent='إخفاء الاختبار وإظهار النص';
-    dictationActions.append(dictationSubmit,dictationClear,dictationClose);
+    dictationClose.hidden=true;
+    dictationActions.append(dictationSubmit,dictationClear);
 
     const dictationResult=document.createElement('div');
     dictationResult.className='dictation-result';
     dictationResult.hidden=true;
-    dictationPanel.append(dictationHead,dictationHint,dictationListen,dictationTextarea,dictationActions,dictationResult);
-    card.append(dictationToggle,dictationPanel);
+    dictationPanel.append(dictationHead,dictationHint,dictationListen,dictationProgress,dictationTextarea,dictationActions,dictationResult);
+    // Replace the paragraph text at its own position inside the same lesson card.
+    card.append(dictationPanel,dictationToggle);
     dictationCards[turnIndex]={card:card,words:words,panel:dictationPanel,toggle:dictationToggle,
       readingToggle:readingToggle,replay:null,repeatButton:null,listen:dictationListen,
-      textarea:dictationTextarea,result:dictationResult,submit:dictationSubmit,clear:dictationClear,close:dictationClose};
+      textarea:dictationTextarea,result:dictationResult,submit:dictationSubmit,clear:dictationClear,close:dictationClose,
+      progressFill:dictationProgressFill,progressLabel:dictationProgressLabel};
     dictationToggle.addEventListener('click',function(){toggleDictation(turnIndex);});
     dictationClose.addEventListener('click',function(){toggleDictation(turnIndex,false);});
     dictationListen.addEventListener('click',function(){listenToDictationTurn(turnIndex);});
@@ -514,7 +563,7 @@ async function start(){
         return;
       }
       setRepeatTurn(turnIndex);
-      if (hasAudio) seekTo(turnIndex, 0);
+      if (hasAudio) beginAudioRepeat(turnIndex);
       else speakRepeatTurn(turnIndex);
     });
     card.appendChild(repeatButton);
@@ -575,9 +624,20 @@ async function start(){
       passed+=weights[i]/total;
       if(fraction<=passed){wordIndex=i;break;}
     }
+    const dictationEntry = dictationCards[turnIndex];
+    if (dictationEntry && !dictationEntry.panel.hidden && dictationEntry.progressFill) {
+      const turnFraction = Math.max(0, Math.min(1, (time - getTurnStart(turnIndex)) / duration));
+      dictationEntry.progressFill.style.width = Math.round(turnFraction * 100) + '%';
+      if (dictationEntry.progressLabel) dictationEntry.progressLabel.textContent =
+        Math.round(turnFraction * 100) + '% من الفقرة · تكرار دون إظهار النص';
+    }
     const key = turnIndex + ':' + wordIndex;
     if (key === lastMark) return;
     lastMark = key;
+    if (lastTrackedProgressTurn !== turnIndex) {
+      lastTrackedProgressTurn = turnIndex;
+      saveLearningProgress(turnIndex, false);
+    }
     wordEls.forEach(function(list, i){
       list.forEach(function(el, j){
         el.classList.remove('read', 'now');
@@ -590,7 +650,7 @@ async function start(){
     if(activeWord&&(!dictationCards[turnIndex]||dictationCards[turnIndex].panel.hidden))activeWord.scrollIntoView({block:'center',behavior:'smooth'});
   }
   function animationTick(){
-    if(!audio.seeking&&!checkRepeatedAudio()&&!checkDictationBoundary())markAt(audio.currentTime);
+    if(!audio.seeking&&!expectedInternalSeek&&!checkRepeatedAudio()&&!checkDictationBoundary())markAt(audio.currentTime);
     if(playing)raf=requestAnimationFrame(animationTick);
   }
   function playAudio(){
@@ -617,13 +677,13 @@ async function start(){
   function seekTo(turnIndex, wordIndex){
     if (!hasAudio) { setStatus('الصوت سيُضاف إلى هذا الدرس لاحقاً. استخدم الضغط المطوّل للترجمة والنطق.'); return; }
     const ti=Math.max(0,Math.min(turnIndex,L.turns.length-1));
+    if(repeatTurnIndex!==null&&repeatTurnIndex!==ti)setRepeatTurn(null);
     if(dictationTurnIndex!==null&&dictationTurnIndex!==ti)dictationTurnIndex=null;
     syncDictationButtons();
-    audio.currentTime=wordTime(ti,Math.max(0,wordIndex||0));
-    paragraphStopIndex = ti;
-    completedParagraph = null;
-    lastMark = '';
-    playAudio();
+    const target=wordTime(ti,Math.max(0,wordIndex||0));
+    expectedInternalSeek=null;audio.currentTime=target;
+    paragraphStopIndex=ti;completedParagraph=null;lastMark='';
+    saveLearningProgress(ti,false);playAudio();
   }
 
   audio.addEventListener('play', function(){
@@ -640,31 +700,43 @@ async function start(){
     syncDictationButtons();
     if(!audio.ended)$('play').textContent='▶ متابعة';
   });
+  function beginAudioRepeat(repeatIndex){
+    if(repeatTurnIndex!==repeatIndex||!hasAudio)return;
+    if(!audioTimingReady){
+      pendingAudioRepeatIndex=repeatIndex;
+      setStatus('جارٍ تحميل توقيت الصوت؛ سيبدأ التكرار تلقائياً فور جهوزيته.');
+      return;
+    }
+    const target=getTurnStart(repeatIndex)+0.01;
+    paragraphStopIndex=repeatIndex;completedParagraph=null;lastMark='';
+    expectedInternalSeek={turnIndex:repeatIndex,target:target};audio.currentTime=target;
+    saveLearningProgress(repeatIndex,false);
+    const result=audio.play();
+    if(result&&typeof result.catch==='function'){
+      result.catch(function(error){
+        expectedInternalSeek=null;setRepeatTurn(null);
+        setStatus('تعذر بدء التكرار الصوتي: '+(error.message||'تحقق من ملف الصوت.'));
+      });
+    }
+    markAt(target);
+  }
+
   function restartRepeatedAudio(){
-    const repeatIndex = repeatTurnIndex;
-    if (repeatIndex === null || !hasAudio) return false;
-    // During a seek, currentTime may still refer to the previous position.
-    if (audio.seeking) return false;
-    if (!isTurnReadingEnabled(repeatIndex)) {
-      setRepeatTurn(null);
-      return false;
-    }
+    const repeatIndex=repeatTurnIndex;
+    if(repeatIndex===null||!hasAudio)return false;
+    if(audio.seeking||expectedInternalSeek)return false;
+    if(!isTurnReadingEnabled(repeatIndex)){setRepeatTurn(null);return false;}
     const repeatDuration=getTurnDuration(repeatIndex);
-    if (repeatDuration <= 0) {
-      setRepeatTurn(null);
-      setStatus('لا يمكن تكرار هذه الفقرة لأن توقيتها غير محدد.');
-      return false;
-    }
-    audio.currentTime=getTurnStart(repeatIndex)+0.01;
-    paragraphStopIndex = repeatIndex;
-    completedParagraph = null;
-    lastMark = '';
-    if (audio.paused) {
-      const result = audio.play();
-      if (result && typeof result.catch === 'function') {
+    if(repeatDuration<=0){setRepeatTurn(null);setStatus('لا يمكن تكرار هذه الفقرة لأن توقيتها غير محدد.');return false;}
+    const target=getTurnStart(repeatIndex)+0.01;
+    expectedInternalSeek={turnIndex:repeatIndex,target:target};audio.currentTime=target;
+    paragraphStopIndex=repeatIndex;completedParagraph=null;lastMark='';
+    if(audio.paused){
+      const result=audio.play();
+      if(result&&typeof result.catch==='function'){
         result.catch(function(error){
-          setRepeatTurn(null);
-          setStatus('تعذرت إعادة تشغيل الفقرة: ' + (error.message || 'تحقق من ملف الصوت.'));
+          expectedInternalSeek=null;setRepeatTurn(null);
+          setStatus('تعذرت إعادة تشغيل الفقرة: '+(error.message||'تحقق من ملف الصوت.'));
         });
       }
     }
@@ -672,7 +744,7 @@ async function start(){
   }
 
   function checkRepeatedAudio(){
-    if (!playing || repeatTurnIndex === null || !hasAudio) return false;
+    if (!playing || repeatTurnIndex === null || !hasAudio || audio.seeking || expectedInternalSeek) return false;
     const repeatIndex = repeatTurnIndex;
     if (!isTurnReadingEnabled(repeatIndex)) {
       setRepeatTurn(null);
@@ -700,7 +772,7 @@ async function start(){
   }
 
   function checkDictationBoundary(){
-    if(!playing||dictationTurnIndex===null||!hasAudio)return false;
+    if(!playing||dictationTurnIndex===null||!hasAudio||repeatTurnIndex===dictationTurnIndex)return false;
     const index=dictationTurnIndex,start=getTurnStart(index),end=start+getTurnDuration(index);
     if(audio.currentTime>=end-0.015){
       audio.pause();
@@ -714,16 +786,15 @@ async function start(){
   }
 
   audio.addEventListener('seeked', function(){
-    // Check the destination only after the browser has completed the seek.
-    // The "seeking" event can still expose the old currentTime and cancel an
-    // internal rewind at the end of every repeated paragraph.
-    if (repeatTurnIndex !== null && turnAt(audio.currentTime) !== repeatTurnIndex) {
-      setRepeatTurn(null);
-    }
+    const internal=expectedInternalSeek;
+    const isExpectedInternal=!!(internal&&Math.abs(audio.currentTime-internal.target)<0.35);
+    if(internal)expectedInternalSeek=null;
+    if(!isExpectedInternal&&repeatTurnIndex!==null&&audioTimingReady&&turnAt(audio.currentTime)!==repeatTurnIndex)setRepeatTurn(null);
     markAt(audio.currentTime);
   });
   audio.addEventListener('timeupdate', function(){
-    if (audio.seeking || checkRepeatedAudio()) return;
+    if(expectedInternalSeek&&Math.abs(audio.currentTime-expectedInternalSeek.target)<0.35)expectedInternalSeek=null;
+    if(audio.seeking||expectedInternalSeek||checkRepeatedAudio())return;
     if(playing&&dictationTurnIndex!==null&&checkDictationBoundary())return;
     markAt(audio.currentTime);
     if(playing&&dictationTurnIndex!==null){
@@ -751,10 +822,10 @@ async function start(){
   function syncDictationButtons(){
     dictationCards.forEach(function(entry,index){
       if(!entry||!entry.listen)return;
-      const active=dictationTurnIndex===index&&playing;
-      const complete=dictationTurnIndex===index&&completedParagraph===index&&!playing;
-      entry.listen.textContent=active?'⏸ إيقاف الاستماع':(complete?'↻ استمع مرة أخرى':(hasAudio?'▶ استمع إلى الفقرة':'🔊 انطق الفقرة'));
+      const active=dictationTurnIndex===index&&repeatTurnIndex===index;
+      entry.listen.textContent=active?'⏹ إيقاف التكرار':'⟳ تكرار مستمر';
       entry.listen.setAttribute('aria-pressed',String(active));
+      entry.listen.title=active?'إيقاف التكرار المستمر لهذه الفقرة':'تشغيل الفقرة باستمرار حتى إيقافه يدوياً';
     });
   }
 
@@ -762,10 +833,10 @@ async function start(){
     const entry=dictationCards[index];
     if(!entry)return;
     if(dictationTurnIndex===index){
+      if(repeatTurnIndex===index)setRepeatTurn(null);
       if(hasAudio&&playing)audio.pause();
       if(!hasAudio&&'speechSynthesis'in window)window.speechSynthesis.cancel();
-      dictationTurnIndex=null;
-      completedParagraph=null;
+      dictationTurnIndex=null;completedParagraph=null;
     }
     entry.words.hidden=false;
     entry.panel.hidden=true;
@@ -806,31 +877,17 @@ async function start(){
   }
 
   function listenToDictationTurn(index){
-    const entry=dictationCards[index];
-    if(!entry)return;
-    if(!isTurnReadingEnabled(index)){
-      setStatus('القراءة الصوتية متوقفة لهذه الفقرة. أعد تفعيلها قبل اختبار الاستماع.');
-      return;
+    const entry=dictationCards[index];if(!entry)return;
+    if(!isTurnReadingEnabled(index)){setStatus('القراءة الصوتية متوقفة لهذه الفقرة. أعد تفعيلها قبل اختبار الاستماع.');return;}
+    if(repeatTurnIndex===index){
+      setRepeatTurn(null);if(hasAudio&&playing)audio.pause();
+      setStatus('أُوقف التكرار المستمر. إجابتك المكتوبة لم تُمسح.');return;
     }
-    if(hasAudio&&dictationTurnIndex===index&&playing){
-      audio.pause();
-      setStatus('أُوقف الاستماع مؤقتاً. اضغط زر الاستماع للبدء من جديد.');
-      return;
-    }
-    if(!hasAudio){
-      dictationTurnIndex=index;
-      speakText(String(L.turns[index].text||''));
-      setStatus('استمع إلى النطق، ثم اكتب ما سمعته.');
-      return;
-    }
-    setRepeatTurn(null);
-    dictationTurnIndex=index;
-    paragraphStopIndex=index;
-    completedParagraph=null;
-    audio.currentTime=getTurnStart(index)+0.01;
-    lastMark='';
-    markAt(audio.currentTime);
-    playAudio();
+    if(repeatTurnIndex!==null)setRepeatTurn(null);
+    dictationTurnIndex=index;paragraphStopIndex=index;completedParagraph=null;
+    setRepeatTurn(index);
+    if(hasAudio)beginAudioRepeat(index);else speakRepeatTurn(index);
+    syncDictationButtons();
   }
 
   function appendDiffLine(parent,label,parts){
@@ -860,6 +917,7 @@ async function start(){
       setStatus('تعذر تحميل أداة تصحيح اختبار الاستماع. حدّث الصفحة ثم حاول مجدداً.');
       return;
     }
+    if(repeatTurnIndex===index)setRepeatTurn(null);
     if(dictationTurnIndex===index&&playing)audio.pause();
     const comparison=core.compare(String(L.turns[index].text||''),entry.textarea.value);
     const counts=comparison.counts;
