@@ -1026,16 +1026,23 @@ async function start(){
     for(const variant of variants){
       const variantTokens=normalizeMeaningText(variant).split(' ').filter(Boolean).map(normalizeMeaningToken);
       if(!variantTokens.length||variantTokens.length>studentTokens.length)continue;
-      for(let start=0;start<=studentTokens.length-variantTokens.length;start++){
-        let matched=true;
-        for(let offset=0;offset<variantTokens.length;offset++){
-          if(normalizeMeaningToken(studentTokens[start+offset])!==variantTokens[offset]){
-            matched=false;
-            break;
+      for(let start=0;start<studentTokens.length;start++){
+        if(normalizeMeaningToken(studentTokens[start])!==variantTokens[0])continue;
+        let cursor=start+1,matched=true;
+        for(let offset=1;offset<variantTokens.length;offset++){
+          let found=-1;
+          const limit=Math.min(studentTokens.length-1,cursor+2);
+          for(let index=cursor;index<=limit;index++){
+            if(normalizeMeaningToken(studentTokens[index])===variantTokens[offset]){
+              found=index;
+              break;
+            }
           }
+          if(found<0){matched=false;break;}
+          cursor=found+1;
         }
         if(!matched)continue;
-        const preceding=studentTokens.slice(Math.max(0,start-3),start);
+        const preceding=studentTokens.slice(Math.max(0,start-4),start);
         const negationIndex=Math.max(preceding.lastIndexOf('لا'),preceding.lastIndexOf('ولا'));
         const hasDirectNegation=preceding.some(token=>['ليس','ليست','لم','لن','بدون','دون','وليس','وليست','ولم','ولن'].includes(token));
         const hasNegatedLa=negationIndex>=0&&preceding[negationIndex+1]!=='يزال'&&preceding[negationIndex+1]!=='زال';
