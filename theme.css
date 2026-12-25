@@ -311,3 +311,50 @@ button.wrong{background:#ffeaec!important;color:#b83f4e!important;border-color:#
   #controls button{min-height:32px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Series navigation */
+header:not(.dashboard-header){color:var(--ink)}
+header .top,nav.top{color:var(--ink)}
+header .hero h1{color:#244b87}
+header .hero p{color:#7185a3}
+.progress{color:#7185a3}
+.progress .track,.track{background:#e4edf9}
+.progress .fill,.fill{background:linear-gradient(90deg,#78b2f8,#326cda)}
+.item{
+ display:grid!important;grid-template-columns:38px minmax(0,1fr) auto 16px;
+ align-items:center;gap:8px 12px;padding:13px 15px!important;
+ color:var(--ink)!important;background:rgba(255,255,255,.92)!important;
+ border:1px solid #d9e5f7!important;border-radius:14px!important;box-shadow:0 5px 15px #315a960a;
+}
+.item:hover{border-color:#9bbced!important;background:#fff!important}
+.num{grid-row:1/3;width:36px!important;height:36px!important;background:#e8f1ff!important;color:#2c63bd!important;border-radius:12px!important}
+.details{grid-column:2;min-width:0}
+.details strong{font-size:12px;color:#254b83}
+.details small{color:#8193ae!important;font-size:10px!important}
+.state{grid-column:3;color:#788ba7!important;font-size:9px!important}
+.state.started{color:#2f6cc7!important}
+.state.complete{color:#168052!important}
+.state.pending{color:#8292a9!important}
+.arrow{grid-column:4;color:#4b80d1!important;font-size:16px!important}
+.series-item-track{grid-column:2/4;display:block;width:100%;height:5px;border-radius:99px;background:#e6edf8;overflow:hidden}
+.series-item-fill{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#78b2f8,#316cdb)}
+@media(max-width:520px){
+ .item{grid-template-columns:34px minmax(0,1fr) auto 14px!important;gap:7px 9px}
+ .num{width:32px!important;height:32px!important}
+ .state{font-size:8px!important}
+}
+
+/* Shared small screens and compact reading controls */
+#practice-panel .panel-head h2{color:#274d87}
+#selection-help,.empty-note{color:#7589a7!important;font-size:10px!important;line-height:1.55}
+.action-row button{font-size:10px!important;padding:7px 9px!important}
+#open-practice{background:linear-gradient(120deg,#2d63d7,#4e90f0)!important;color:#fff!important}
+#clear-selected{background:#f0f4fb!important;color:#657a9c!important}
+#network{background:#fff!important;border:1px solid #d7e4f6!important;color:#60799f!important}
+.top a[aria-current=page]{color:#1d55b5!important}
+.status{color:#2b68c5!important}
+.course-progress-row{border-bottom-color:#e8eef8!important}
+.saved-snapshot{border-bottom-color:#e4edf8!important}
+.saved-snapshot-details{background:#f5f8ff!important;border-color:#dce7f8!important}
+.saved-snapshot-details summary{color:#2d63bb!important}
+.error-spelling,.pill[style*="e34d4d"]{--cat:#d94755}
