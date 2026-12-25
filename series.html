@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10232d"><meta name="description" content="سلسلة من عشرة دروس في الإنجليزية الأكاديمية ومهارات الدراسة والبحث.">
+<meta name="theme-color" content="#eef5ff"><meta name="description" content="سلسلة من عشرة دروس في الإنجليزية الأكاديمية ومهارات الدراسة والبحث.">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>سلسلة الدروس — Ayshan's Method</title>
 <style>
@@ -14,44 +14,60 @@ header,main{max-width:900px;margin:auto;padding:22px 16px}.top{display:flex;just
 #series-list{display:grid;gap:10px}.item{display:flex;align-items:center;gap:13px;padding:14px;background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;color:inherit;text-decoration:none}.num{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:11px;background:#24454a;color:#b8f1e5;font-weight:800}.details{min-width:0;flex:1}.details strong{display:block;line-height:1.4}.details small{display:block;color:var(--muted);font-size:12px;margin-top:3px}.state{font-size:11px;color:var(--accent);white-space:nowrap}.state.pending{color:#d8bb7c}.arrow{font-size:20px;color:var(--accent)}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
 @media(max-width:520px){header,main{padding-left:12px;padding-right:12px}.item{gap:9px;padding:11px}.num{width:34px;height:34px;flex-basis:34px}.state{font-size:10px}}
-</style></head>
+</style><link rel="stylesheet" href="./theme.css">
+</head>
 <body>
-<header><nav class="top"><a href="./index.html">← مكتبة الدروس</a><a href="./progress.html">◉ حسابي والتقدم</a></nav>
+<header><nav class="top"><a href="./index.html">← الرئيسية</a><a href="./progress.html">◉ التقدّم</a></nav>
 <div class="hero"><span class="tag">10-PART LEARNING SERIES</span><h1 id="series-title">سلسلة الدروس</h1><p id="series-description">سلسلة متدرجة من الدروس.</p></div>
 <div class="progress"><span id="series-count"></span><div class="track"><div class="fill" id="series-fill"></div></div><span id="series-range"></span></div></header>
 <main><div id="series-list"></div></main>
-<footer>ابدأ من الدرس الأول وتقدّم بالترتيب. تُضاف ملفات الصوت إلى الدروس تباعاً عند تجهيزها.</footer>
+<footer>تقدّم خطوة بعد خطوة، ويمكنك العودة إلى أي درس في أي وقت.</footer>
 <script src="./lessons.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
 <script src="./cloud-sync.js" defer></script>
 
 <script>
+(function(){
+'use strict';
 const params=new URLSearchParams(location.search),id=params.get('id')||'';
-const list=document.getElementById('series-list');
-const lessons=(window.LESSONS||[]).map((lesson,index)=>({...lesson,index})).filter(x=>x.seriesId===id).sort((a,b)=>a.seriesOrder-b.seriesOrder);
+const root=document.getElementById('series-list');
+const all=Array.isArray(window.LESSONS)?window.LESSONS:[];
+const records=readProgress();
+function readProgress(){try{return JSON.parse(localStorage.getItem('ayshan-learning-progress-v1')||'{}')||{};}catch(_){return {};}}
+function getState(item){
+ const total=Array.isArray(item.turns)?item.turns.length:0,record=records[String(item.index)]||{};
+ const visited=Array.isArray(record.visitedTurns)?new Set(record.visitedTurns.map(Number).filter(n=>n>=0&&n<total)).size:(Number(record.lastOpenedAt)>0?Math.min(total,Math.max(0,Number(record.furthestTurnIndex)||0)+1):0);
+ const percent=total?Math.round(visited/total*100):0;
+ return {total,visited,percent,started:Number(record.lastOpenedAt)>0,complete:total>0&&visited>=total,record};
+}
+const lessons=all.map((lesson,index)=>({...lesson,index})).filter(x=>x.seriesId===id).sort((a,b)=>(Number(a.seriesOrder)||0)-(Number(b.seriesOrder)||0));
 if(lessons.length){
  const first=lessons[0],count=lessons.length;
  document.getElementById('series-title').textContent=first.seriesTitle||first.title;
  document.getElementById('series-description').textContent=first.seriesDescription||'سلسلة دروس متتابعة.';
- document.title=(first.seriesTitle||first.title)+' — سلسلة الدروس';
- document.getElementById('series-count').textContent=count+' دروس في السلسلة';
- document.getElementById('series-range').textContent='1–'+count;
- document.getElementById('series-fill').style.width=(100/count)+'%';
+ document.title=(first.seriesTitle||first.title)+' — Ayshan’s Method';
+ const stats=lessons.map(getState),total=stats.reduce((sum,x)=>sum+x.total,0),visited=stats.reduce((sum,x)=>sum+x.visited,0);
+ const percent=total?Math.round(visited/total*100):0;
+ document.getElementById('series-count').textContent=count+' دروس';
+ document.getElementById('series-range').textContent=percent+'%';
+ document.getElementById('series-fill').style.width=percent+'%';
 }
 lessons.forEach(item=>{
- const a=document.createElement('a');a.className='item';a.href='./lesson.html?id='+item.index;
- const n=document.createElement('span');n.className='num';n.textContent=String(item.seriesOrder).padStart(2,'0');
+ const p=getState(item);
+ const a=document.createElement('a');a.className='item';a.href='./lesson.html?id='+item.index+(p.started?'#turn-'+Math.max(0,Number(p.record.lastTurnIndex)||0):'');
+ const n=document.createElement('span');n.className='num';n.textContent=String(item.seriesOrder||1).padStart(2,'0');
  const details=document.createElement('span');details.className='details';
  const title=document.createElement('strong');title.textContent=item.title;
- const sub=document.createElement('small');sub.textContent=item.subtitle||'استمع واقرأ وتدرّب';
+ const sub=document.createElement('small');sub.textContent=item.subtitle||'استمع، اقرأ، وتدرّب.';
  details.append(title,sub);
- const state=document.createElement('span');state.className='state'+(item.audio?'':' pending');
- state.textContent=item.audio?'الصوت مربوط':'الصوت غير مضاف';
- if(item.audio){state.title='ملف الصوت المرتبط: '+item.audio;state.setAttribute('aria-label','الصوت مربوط بالملف '+item.audio);}
- else{state.title='لم يُربط ملف MP3 بهذا الدرس بعد.';}
+ const state=document.createElement('span');state.className='state'+(p.complete?' complete':(p.started?' started':' pending'));
+ state.textContent=p.complete?'مكتمل':(p.started?'بدأت · '+p.percent+'%':'جديد');
+ const track=document.createElement('span');track.className='series-item-track';
+ const fill=document.createElement('span');fill.className='series-item-fill';fill.style.width=p.percent+'%';track.appendChild(fill);
  const arrow=document.createElement('span');arrow.className='arrow';arrow.textContent='←';
- a.append(n,details,state,arrow);list.append(a);
+ a.append(n,details,state,arrow,track);root.append(a);
 });
-if(!lessons.length)list.textContent='لا توجد دروس في هذه السلسلة حالياً.';
+if(!lessons.length)root.textContent='لا توجد دروس في هذه السلسلة حاليًا.';
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
 </script></body></html>
