@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#10232d">
 <meta name="description" content="راجع أخطاء الإنجليزية المصنفة، وتابع تطورك عبر الدروس والأسابيع.">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>سجل الأخطاء والتقدم — Ayshan's Method</title>
+<title>حسابي التعليمي — Ayshan's Method</title>
 <style>
 :root{color-scheme:dark;--bg:#0c1720;--panel:#142530;--panel2:#1a303c;--text:#eef6f7;--muted:#a7bbc2;--accent:#73d5c2;--line:#ffffff18;--spelling:#e34d4d;--pronunciation:#3488e5;--tense:#ed922e;--grammar:#98653d}
 *{box-sizing:border-box}
@@ -73,17 +73,49 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .footer-note{font-size:11px;color:var(--muted);text-align:center;padding:12px 0 4px}
 @media(max-width:760px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-two{grid-template-columns:1fr}.error-list{grid-template-columns:1fr}}
 @media(max-width:440px){main{padding:16px 11px 32px}.top{padding:10px 12px}.history-row{grid-template-columns:75px 1fr}.history-date{grid-column:2}.metric{padding:11px}.metric strong{font-size:22px}.panel{padding:12px}}
+
+/* Warm editorial dashboard styling: calm surfaces, restrained borders and clear hierarchy. */
+:root{color-scheme:light;--bg:#f4f3ed;--panel:#fff;--panel2:#fff;--text:#263a34;--muted:#6b7a70;--accent:#17745f;--line:#e3e7de;--spelling:#cf5552;--pronunciation:#3b79b9;--tense:#c58a36;--grammar:#8e684b}
+body{background:#f4f3ed;color:#263a34}.top{background:#fff;border-color:#e3e7de;box-shadow:0 1px 3px #263a3408}
+.top a{color:#176f5c}.brand{color:#718076}.note{background:#eef4ed;border:1px solid #dce8dc;color:#52665b}
+.metric,.panel,.category-card{background:#fff;border:1px solid #e4e7df;box-shadow:0 2px 7px #263a3408;border-radius:11px}
+.metric strong{color:#245b4d}.metric small,.panel-head p{color:#748176}.category-card{border-top:3px solid var(--cat)}
+.chart{border-color:#e2e7df}.bar{background:#3a8b71}
+input,select{background:#fff;color:#263a34;border-color:#d9e0d7}
+button{background:#edf3ed;color:#2a5548;border-color:#d9e3d9}.btn-danger{background:#fbefed;color:#a44540;border-color:#efd2ce}
+.error-card,.history-row{background:#fafbf8;border-color:#e5e9e2}.error-text,.history-text{color:#263a34}
+.lesson-track{background:#edf0e9}.lesson-fill{background:#428b73}.empty{border-color:#dce3d9;color:#758278}.status{color:#216f5b}
+.learning-overview{margin-top:16px}.course-progress-list{display:grid;gap:0}
+.course-progress-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;padding:13px 2px;border-bottom:1px solid #edf0e9}
+.course-progress-row:last-child{border-bottom:0}.course-progress-title{font-size:14px;font-weight:800;color:#30483e}
+.course-progress-sub{font-size:11px;color:#78857b;margin-top:2px}.course-progress-meta{font-size:11px;color:#4b7465;white-space:nowrap}
+.course-progress-track{grid-column:1/-1;height:6px;border-radius:99px;background:#edf1eb;overflow:hidden}
+.course-progress-fill{height:100%;background:#4b967b;border-radius:99px}
+.course-progress-action{grid-column:2;grid-row:1/3;align-self:center;text-decoration:none;border:1px solid #d9e6db;background:#f1f6f0;color:#216d58;border-radius:8px;padding:6px 9px;font-size:11px;font-weight:800;white-space:nowrap}
+.dictation-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid #edf0e9}
+.dictation-row:last-child{border-bottom:0}.dictation-row-title{font-size:13px;font-weight:800;color:#33483d}
+.dictation-row-meta{font-size:11px;color:#79867b;margin-top:3px}
+.dictation-score-pill{font-size:15px;font-weight:900;color:#226d57;background:#edf5ef;border:1px solid #dceadd;border-radius:9px;padding:5px 9px;white-space:nowrap}
+.dictation-row a{font-size:11px;color:#24765f}
+#cloud-sync-panel .cloud-card{background:#fff!important;border-color:#e1e5db!important}
+#cloud-sync-panel .cloud-toggle{background:#edf4ed!important;color:#245e4f!important;border-color:#d8e3d9!important}
+#cloud-sync-panel #cloud-sync-status{color:#536a60!important}#cloud-sync-panel .cloud-note{color:#6d7c72!important}
+@media(max-width:560px){.course-progress-row{gap:4px 8px}.course-progress-title{font-size:12px}.course-progress-action{padding:5px 7px}.dictation-row{align-items:flex-start}.dictation-score-pill{font-size:13px}}
 </style>
 </head>
 <body>
-<div class="top"><a href="./index.html">← مكتبة الدروس</a><span class="brand">AYSHAN'S METHOD</span></div>
+<div class="top"><a href="./index.html">← مكتبة الدروس</a><a href="./progress.html" aria-current="page">◉ حسابي</a><span class="brand">AYSHAN'S METHOD</span></div>
 <main>
   <section class="hero">
-    <h1>سجل الأخطاء والتقدم</h1>
-    <p>مكان واحد لمراجعة أخطائك الإملائية والصوتية وأخطاء الأزمنة والقواعد، ومتابعة تكرارها وتوزيعها على الدروس والأسابيع.</p>
-    <div class="note">تُسجَّل الأخطاء التي تصنّفها بنفسك من بطاقات الدروس. الأرقام تقيس ما تم تسجيله ومراجعته، ولا تمثل اختبارًا آليًا لكل أخطائك أو نسبة دقة لغوية.</div>
+    <h1>حسابي التعليمي</h1>
+    <p>مساحتك الشخصية لمتابعة مسار التعلّم، العودة إلى آخر درس، مراجعة نتائج الاستماع والكتابة، والاحتفاظ بسجل الأخطاء عبر أجهزتك.</p>
+    <div class="note">تُحفظ بيانات التقدم والاختبارات محلياً تلقائياً، وتُزامن سحابياً عند تسجيل الدخول. درجات الاختبارات تقيس المحاولات المسجلة ولا تعني إتقان الدرس بالكامل.</div>
+    <div id="account-sync-mount" aria-label="الحساب والحفظ السحابي"></div>
   </section>
 
+  <section id="learning-overview" class="metrics learning-overview" aria-live="polite"></section>
+  <section class="panel learning-panel"><div class="panel-head"><div><h2>مسار الدروس</h2><p>آخر موضع وصلت إليه في كل درس، مع رابط للمتابعة من المكان نفسه.</p></div></div><div id="course-progress" class="course-progress-list"></div></section>
+  <section class="panel learning-panel"><div class="panel-head"><div><h2>نتائج اختبار الاستماع والكتابة</h2><p>آخر المحاولات المسجلة ودرجاتها، مع الرجوع إلى الدرس والفقرة.</p></div></div><div id="recent-dictation" class="recent-dictation-list"></div></section>
   <section id="overview" class="metrics" aria-live="polite"></section>
 
   <section class="panel">
@@ -126,7 +158,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <div id="history-list" class="history-list"></div>
   </section>
   <div id="status" class="status" role="status" aria-live="polite"></div>
-  <div class="footer-note">تُحفظ البيانات محليًا في هذا المتصفح وعلى هذا الجهاز. مسح بيانات الموقع أو تغيير الجهاز قد يزيلها؛ احتفظ بنسخة من بياناتك خارج المتصفح عند الحاجة.</div>
+  <div class="footer-note">تبقى نسخة محلية للاستخدام دون اتصال، ويُستخدم الحساب السحابي لاستعادة التقدم وسجل الأخطاء عند تسجيل الدخول من جهاز آخر.</div>
 </main>
 <script src="./lessons.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
