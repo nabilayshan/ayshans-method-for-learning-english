@@ -138,12 +138,12 @@ function updateAccount(user){
  const picture=meta.avatar_url||meta.picture||'';
  let safe='';
  try{const parsed=new URL(picture);if(parsed.protocol==='https:')safe=parsed.href;}catch(_){}
+ const current=document.getElementById('site-drawer-avatar')||avatar;
  if(user&&safe){
-  const img=document.createElement('img');img.className='site-drawer-avatar';img.alt='الصورة الشخصية';img.src=safe;
-  avatar.replaceWith(img);
-  img.id='site-drawer-avatar';
+  if(current.tagName==='IMG'&&current.src===safe)return;
+  const img=document.createElement('img');img.className='site-drawer-avatar';img.id='site-drawer-avatar';img.alt='الصورة الشخصية';img.src=safe;
+  current.replaceWith(img);
  }else{
-  const current=document.getElementById('site-drawer-avatar')||avatar;
   if(current.tagName==='IMG'){
    const fallback=document.createElement('span');fallback.className='site-drawer-avatar';fallback.id='site-drawer-avatar';fallback.textContent=name.trim().slice(0,1).toUpperCase()||'A';current.replaceWith(fallback);
   }else{current.textContent=name.trim().slice(0,1).toUpperCase()||'A';}
