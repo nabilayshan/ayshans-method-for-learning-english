@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){try{if(localStorage.getItem('ayshan-theme-v1')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
 <meta name="theme-color" content="#eef5ff">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>التدريب والاختبار — Ayshan's Method</title>
@@ -48,7 +49,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <link rel="stylesheet" href="./theme.css">
 </head>
 <body>
-<header><a id="back-link" href="./index.html">← الرئيسية</a><a href="./progress.html">◉ حسابي</a><span>AYSHAN'S METHOD</span></header>
+<header class="top"><a id="back-link" href="./index.html">← الرئيسية</a><a href="./progress.html">◉ حسابي</a><span>AYSHAN'S METHOD</span></header>
 <main>
   <h1 id="page-title">التدريب والاختبار</h1>
   <p id="page-sub" class="sub">اكتب إجابتك، وستظهر نتيجتها مباشرة.</p>
@@ -76,6 +77,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <script src="./lessons.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
 <script src="./cloud-sync.js" defer></script>
+<script src="./ui-shell.js" defer></script>
 
 <script src="./practice-page.js" defer></script>
 </body>
