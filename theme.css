@@ -604,6 +604,7 @@ html[data-theme="dark"] .main-tabs button[aria-selected=true]{background:linear-
 html[data-theme="dark"] .header-user{background:#1b2e4a!important;color:#d4e4ff!important;border-color:#395579!important}
 html[data-theme="dark"] .header-user-dot{background:#26466f!important;color:#d8e7ff!important}
 html[data-theme="dark"] .brand-name,html[data-theme="dark"] .brand-name small{color:#b6c9e6!important}
+html[data-theme="dark"] .brand-link{color:#dce9ff!important}
 html[data-theme="dark"] .step-card{background:linear-gradient(145deg,#1b2e49,#15243a)!important;border-color:#334c70!important}
 html[data-theme="dark"] .step-card strong{color:#dce9ff!important}
 html[data-theme="dark"] .step-card small{color:#adbed8!important}
@@ -617,7 +618,7 @@ html[data-theme="dark"] #cloud-sync-panel .cloud-profile-name{color:#e0ebff!impo
 html[data-theme="dark"] #cloud-sync-panel .cloud-profile-email{color:#b5c5de!important}
 html[data-theme="dark"] #cloud-sync-panel #cloud-sync-status{color:#9dc5ff!important}
 html[data-theme="dark"] #cloud-sync-panel input{background:#101d31!important;color:#e8f0ff!important;border-color:#425b81!important}
-html[data-theme="dark"] .top .site-shell-tools button{background:#1d3150!important;color:#dce9ff!important;border-color:#395678!important}
+html[data-theme="dark"] .site-shell-tools button{background:#1d3150!important;color:#dce9ff!important;border-color:#395678!important}
 html[data-theme="dark"] .site-shell-tools button:hover{background:#294466!important}
 html[data-theme="dark"] .site-drawer{background:linear-gradient(160deg,#15243a,#101c2e)!important;color:#e5eeff!important;border-color:#304562!important}
 html[data-theme="dark"] .site-drawer-brand{color:#dce9ff!important}
