@@ -1094,7 +1094,8 @@ async function start(){
   function meaningWordDistance(a,b){
     if(a===b)return 0;
     if(!a||!b)return 99;
-    const rows=a.length+1,cols=b.length+1,dp=Array.from({length:rows},function(){return new Array(cols).fill(0);});
+    const rows=a.length+1,cols=b.length+1;
+    const dp=Array.from({length:rows},function(){return new Array(cols).fill(0);});
     for(let i=0;i<rows;i++)dp[i][0]=i;
     for(let j=0;j<cols;j++)dp[0][j]=j;
     for(let i=1;i<rows;i++)for(let j=1;j<cols;j++){
@@ -1105,43 +1106,67 @@ async function start(){
   }
 
   function meaningTokens(value){
-    const normalized=normalizeMeaningText(value);
-    const rx=/[\u0600-\u06FFa-zA-Z0-9]+/g;
-    const out=[];let match;
-    while((match=rx.exec(normalized))!==null)out.push({text:match[0],stem:normalizeMeaningToken(match[0]),start:match.index,end:match.index+match[0].length});
+    const text=String(value||'');
+    const sentences=text.split(/[\n.!?؟]+/);
+    const out=[];
+    sentences.forEach(function(sentence,sentenceIndex){
+      const normalized=normalizeMeaningText(sentence);
+      const rx=/[\u0600-\u06FFa-zA-Z0-9]+/g;
+      let match;
+      while((match=rx.exec(normalized))!==null){
+        out.push({text:match[0],stem:normalizeMeaningToken(match[0]),sentence:sentenceIndex});
+      }
+    });
     return out;
+  }
+
+  function meaningHasNegation(studentTokens,first,last,targetTokens){
+    const negations=new Set(['لا','ليس','ليست','لم','لن','ما','غير','دون','بدون','وليس','وليست','ولم','ولن']);
+    const targetNegated=targetTokens.some(function(token){return negations.has(token.text)||negations.has(token.stem);});
+    if(targetNegated)return false;
+    const start=Math.max(0,first-3);
+    for(let i=start;i<=last;i++){
+      const word=studentTokens[i].text;
+      if(!negations.has(word))continue;
+      const next=studentTokens[i+1]?studentTokens[i+1].text:'';
+      if((word==='لا'||word==='ما')&&['يزال','تزال','زال','زالت','يزالون','تزالان'].includes(next))continue;
+      return true;
+    }
+    return false;
   }
 
   function evaluateMeaningVariant(studentTokens,variant){
     const target=meaningTokens(variant);
-    if(!target.length||!studentTokens.length)return {coverage:0,evidence:''};
-    let best={coverage:0,evidence:'',start:-1,end:-1,matched:0};
-    for(let start=0;start<studentTokens.length;start++){
-      let cursor=start,matched=0,first=-1,last=-1;
-      for(let t=0;t<target.length;t++){
-        let found=-1,limit=Math.min(studentTokens.length-1,cursor+4);
-        for(let k=cursor;k<=limit;k++){
-          const left=studentTokens[k].stem,right=target[t].stem;
-          const distance=meaningWordDistance(left,right);
-          if(left===right||(Math.min(left.length,right.length)>=5&&distance===1)){found=k;break;}
+    if(!target.length||!studentTokens.length)return {coverage:0,evidence:'',first:-1,last:-1};
+    const targetTokens=target.map(function(token){return token.stem;});
+    const sentenceIds=Array.from(new Set(studentTokens.map(function(token){return token.sentence;})));
+    let best={coverage:0,evidence:'',first:-1,last:-1};
+    sentenceIds.forEach(function(sentenceId){
+      const sentenceTokens=studentTokens.filter(function(token){return token.sentence===sentenceId;});
+      const offset=studentTokens.findIndex(function(token){return token.sentence===sentenceId;});
+      for(let start=0;start<sentenceTokens.length;start++){
+        let cursor=start,matched=0,first=-1,last=-1;
+        for(let t=0;t<targetTokens.length;t++){
+          let found=-1;
+          const limit=Math.min(sentenceTokens.length-1,cursor+3);
+          for(let k=cursor;k<=limit;k++){
+            const left=sentenceTokens[k].stem,right=targetTokens[t];
+            const distance=meaningWordDistance(left,right);
+            if(left===right||(Math.min(left.length,right.length)>=5&&distance===1)){found=k;break;}
+          }
+          if(found>=0){
+            if(first<0)first=found;
+            last=found;
+            matched++;
+            cursor=found+1;
+          }
         }
-        if(found>=0){if(first<0)first=found;last=found;matched++;cursor=found+1;}
+        let coverage=matched/targetTokens.length;
+        if(meaningHasNegation(studentTokens,offset+first,offset+last,target))coverage=0;
+        const evidence=first>=0&&last>=first?sentenceTokens.slice(first,last+1).map(function(token){return token.text;}).join(' '):'';
+        if(coverage>best.coverage)best={coverage:coverage,evidence:evidence,first:offset+first,last:offset+last};
       }
-      let coverage=matched/target.length;
-      if(target.length===1&&matched===1)coverage=0.45;
-      else if(matched===1&&target.length>1)coverage=Math.min(coverage,0.35);
-      const preceding=first>=0?studentTokens.slice(Math.max(0,first-4),first).map(x=>x.text):[];
-      const variantHasNegation=target.some(x=>['لا','ليس','ليست','لم','لن','بدون','دون'].includes(x.stem));
-      const negated= !variantHasNegation && preceding.some(x=>['لا','ليس','ليست','لم','لن','بدون','دون','وليس','وليست','ولم','ولن'].includes(x));
-      if(negated)coverage=0;
-      if(coverage>best.coverage){
-        best.coverage=coverage;
-        best.start=first;
-        best.end=last;
-        best.matched=matched;
-        best.evidence=first>=0&&last>=first?studentTokens.slice(first,last+1).map(x=>x.text).join(' '):'';
-      }
-    }
+    });
     return best;
   }
 
@@ -1155,42 +1180,47 @@ async function start(){
     let earned=0;
     const matched=[],partial=[],missing=[],details=[];
     source.forEach(function(item,index){
-      const fullVariants=Array.isArray(item.fullVariants)?item.fullVariants:(Array.isArray(item.variants)?item.variants:[]);
-      const partialVariants=Array.isArray(item.partialVariants)?item.partialVariants:[];
-      let bestFull={coverage:0,evidence:'',matched:0,targetWords:0,sourceType:'complete'};
+      const rawFull=Array.isArray(item.fullVariants)&&item.fullVariants.length?item.fullVariants:
+        (Array.isArray(item.variants)?item.variants:[]);
+      const rawPartial=Array.isArray(item.partialVariants)?item.partialVariants:[];
+      const fullVariants=rawFull.filter(function(value){return String(value||'').trim();});
+      const partialVariants=rawPartial.filter(function(value){return String(value||'').trim();});
+      let bestFull={coverage:0,evidence:''};
       fullVariants.forEach(function(variant){
         const candidate=evaluateMeaningVariant(student,variant);
-        candidate.targetWords=meaningTokens(variant).length;
-        candidate.sourceType='complete';
         if(candidate.coverage>bestFull.coverage)bestFull=candidate;
       });
-      let bestPartial={coverage:0,evidence:'',matched:0,targetWords:0,sourceType:'cue'};
+      let bestPartial={coverage:0,evidence:''};
       partialVariants.forEach(function(variant){
         const candidate=evaluateMeaningVariant(student,variant);
-        const wordCount=meaningTokens(variant).length;
-        const cap=wordCount<=1?0.38:0.56;
-        candidate.coverage=Math.min(candidate.coverage,cap);
-        candidate.targetWords=wordCount;
-        candidate.sourceType='cue';
         if(candidate.coverage>bestPartial.coverage)bestPartial=candidate;
       });
-      const best=bestFull.coverage>=0.85?bestFull:
-        (bestPartial.coverage>bestFull.coverage?bestPartial:bestFull);
       const weight=Math.max(0,Number(item.weight)||0);
-      const points=weight*best.coverage;
+      let ratio=0,basis='missing',evidence='';
+      if(bestFull.coverage>=0.85){
+        ratio=1;basis='full';evidence=bestFull.evidence;
+      }else{
+        const fullPartial=bestFull.coverage*0.65;
+        const partialMatch=bestPartial.coverage*0.4;
+        if(fullPartial>=partialMatch&&fullPartial>0){
+          ratio=fullPartial;basis='partial';evidence=bestFull.evidence;
+        }else if(partialMatch>0){
+          ratio=partialMatch;basis='partial';evidence=bestPartial.evidence;
+        }
+      }
+      const points=weight*ratio;
       earned+=points;
       const detail={
         label:String(item.label||('الفكرة '+(index+1))),
         weight:weight,
-        coverage:Math.round(best.coverage*100),
+        coverage:Math.round(ratio*100),
         earned:Math.round(points*10)/10,
-        evidence:best.evidence,
-        sourceType:best.sourceType,
-        partialCue:best.sourceType==='cue'
+        status:basis,
+        evidence:evidence
       };
       details.push(detail);
-      if(best.coverage>=0.85)matched.push(detail.label);
-      else if(best.coverage>=0.30)partial.push(detail.label);
+      if(basis==='full')matched.push(detail.label);
+      else if(basis==='partial')partial.push(detail.label);
       else missing.push(detail.label);
     });
     return {
