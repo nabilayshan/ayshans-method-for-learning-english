@@ -152,13 +152,17 @@ function renderSavedSnapshots(){
     const missing=el('div','saved-snapshot-answer',Array.isArray(item.meaningMissing)&&item.meaningMissing.length?item.meaningMissing.join(' · '):'لا توجد عناصر ناقصة محفوظة لهذه المحاولة.');
     const partialLabel=el('div','saved-snapshot-meta','أفكار فُهمت جزئياً');
     const partial=el('div','saved-snapshot-answer',Array.isArray(item.meaningPartial)&&item.meaningPartial.length?item.meaningPartial.join(' · '):'لا توجد أفكار جزئية محفوظة.');
+    const methodLabel=el('div','saved-snapshot-meta','طريقة تقييم الفهم');
+    const method=el('div','saved-snapshot-answer',item.meaningMethod==='ai_semantic'?'تحليل دلالي مدعوم بالذكاء الاصطناعي':'تصحيح محلي وفق معايير الدرس');
+    const feedbackLabel=el('div','saved-snapshot-meta','ملاحظة التقييم');
+    const feedback=el('div','saved-snapshot-answer',item.meaningFeedback||'لا توجد ملاحظة إضافية محفوظة.');
     const translationLabel=el('div','saved-snapshot-meta','الترجمة العربية المرجعية');
     const translation=el('div','saved-snapshot-answer translation',item.referenceTranslation||'لم تكن الترجمة المرجعية محفوظة في هذه اللقطة القديمة؛ افتح الدرس لعرض الترجمة الحالية.');
     const englishLabel=el('div','saved-snapshot-meta','النص الإنجليزي الذي كتبته');
     const typed=el('div','saved-snapshot-answer english',item.typedEnglish||'لم تُكتب إجابة إنجليزية في هذه المرحلة.');
     const sourceLabel=el('div','saved-snapshot-meta','النص الإنجليزي المرجعي');
     const source=el('div','saved-snapshot-answer original',item.sourceText||'ارجع إلى الدرس لعرض النص المرجعي.');
-    review.append(summary,meaningLabel,meaning,matchedLabel,matched,partialLabel,partial,missingLabel,missing,
+    review.append(summary,meaningLabel,meaning,matchedLabel,matched,partialLabel,partial,methodLabel,method,feedbackLabel,feedback,missingLabel,missing,
       translationLabel,translation,englishLabel,typed,sourceLabel,source);
     if(Array.isArray(item.transcriptionCorrections)&&item.transcriptionCorrections.length){
       const errorsLabel=el('div','saved-snapshot-meta','تصحيحات الكتابة المحفوظة');
