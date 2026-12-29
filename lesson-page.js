@@ -109,7 +109,7 @@ async function start(){
   let audioTimingReady = false;
   let expectedInternalSeek = null;
   let lastTrackedProgressTurn = null;
-  let scrubbingTurnIndex = null;
+  let floatingScrubbing = false;
   let lastScrubbedTurnIndex = null;
   let lastScrubbedTime = null;
   const repeatButtons = [];
@@ -166,6 +166,13 @@ async function start(){
     }
     updateRepeatButtons();
     syncDictationButtons();
+    const floatingRepeat=$('floating-repeat');
+    if(floatingRepeat){
+      const active=repeatTurnIndex!==null;
+      floatingRepeat.classList.toggle('is-active',active);
+      floatingRepeat.setAttribute('aria-pressed',String(active));
+      floatingRepeat.textContent=active?'⏹ إيقاف التكرار · '+(repeatTurnIndex+1):'⟳ تكرار مستمر';
+    }
     if (repeatTurnIndex !== null) {
       setStatus('التكرار المستمر مفعّل للفقرة ' + (repeatTurnIndex + 1) + '. اضغط زر إيقاف التكرار عند الانتهاء.');
     }
@@ -346,7 +353,8 @@ async function start(){
     if(!Number.isFinite(mediaDuration)||mediaDuration<=0||estimatedTrackDuration<=0)return;
     timingScale=mediaDuration/estimatedTrackDuration;
     audioTimingReady=true;
-    dictationCards.forEach(function(entry){if(entry&&entry.seek)entry.seek.disabled=false;});
+    const floatingSeek=$('floating-audio-seek');
+    if(floatingSeek)floatingSeek.disabled=false;
     lastMark='';
     if(!audio.seeking)markAt(audio.currentTime||0);
     if(pendingAudioRepeatIndex!==null&&repeatTurnIndex===pendingAudioRepeatIndex){
@@ -695,6 +703,58 @@ async function start(){
     }
     return L.turns.length-1;
   }
+
+  function formatAudioTime(seconds){
+    const safe=Math.max(0,Math.floor(Number(seconds)||0));
+    const minutes=Math.floor(safe/60),rest=safe%60;
+    return String(minutes).padStart(2,'0')+':'+String(rest).padStart(2,'0');
+  }
+  function updateFloatingAudio(time){
+    const dock=$('floating-audio-dock'),seek=$('floating-audio-seek'),label=$('floating-audio-time');
+    if(!dock||!seek||!hasAudio)return;
+    const duration=Number(audio.duration)||0,current=Math.max(0,Number(time)||0);
+    if(duration>0){
+      if(!floatingScrubbing)seek.value=String(Math.round(Math.max(0,Math.min(1,current/duration))*1000));
+      seek.disabled=false;
+    }
+    if(label)label.textContent=formatAudioTime(current)+' / '+formatAudioTime(duration);
+  }
+  const floatingDock=$('floating-audio-dock');
+  const floatingSeek=$('floating-audio-seek');
+  const floatingRepeat=$('floating-repeat');
+  if(floatingDock)floatingDock.hidden=!hasAudio;
+  if(floatingSeek){
+    floatingSeek.disabled=!hasAudio;
+    floatingSeek.addEventListener('pointerdown',function(){floatingScrubbing=true;});
+    floatingSeek.addEventListener('pointerup',function(){floatingScrubbing=false;});
+    floatingSeek.addEventListener('pointercancel',function(){floatingScrubbing=false;});
+    floatingSeek.addEventListener('change',function(){floatingScrubbing=false;});
+    floatingSeek.addEventListener('input',function(){
+      if(!hasAudio||!Number.isFinite(Number(audio.duration))||Number(audio.duration)<=0)return;
+      const ratio=Math.max(0,Math.min(1,Number(floatingSeek.value)/1000));
+      const target=Number(audio.duration)*ratio;
+      const targetTurn=turnAt(target);
+      if(repeatTurnIndex!==null&&repeatTurnIndex!==targetTurn)setRepeatTurn(null);
+      lastScrubbedTurnIndex=targetTurn;
+      lastScrubbedTime=target;
+      expectedInternalSeek=null;
+      audio.currentTime=target;
+      markAt(target);
+      updateFloatingAudio(target);
+    });
+  }
+  if(floatingRepeat){
+    floatingRepeat.addEventListener('click',function(){
+      if(!hasAudio)return;
+      const activeTurn=turnAt(Number(audio.currentTime)||0);
+      if(repeatTurnIndex!==null){setRepeatTurn(null);setStatus('أُوقف التكرار المستمر.');return;}
+      if(!isTurnReadingEnabled(activeTurn)){setStatus('القراءة الصوتية متوقفة لهذه الفقرة. فعّلها أولاً.');return;}
+      setRepeatTurn(activeTurn);
+      beginAudioRepeat(activeTurn,true);
+    });
+  }
+  audio.addEventListener('timeupdate',function(){updateFloatingAudio(audio.currentTime);});
+  audio.addEventListener('durationchange',function(){updateFloatingAudio(audio.currentTime);});
   function wordTime(turnIndex,wordIndex){
     const weights=wordTimingWeights[turnIndex]||[];
     const total=weights.reduce(function(sum,value){return sum+value;},0)||1;
@@ -713,14 +773,7 @@ async function start(){
       passed+=weights[i]/total;
       if(fraction<=passed){wordIndex=i;break;}
     }
-    const dictationEntry=dictationCards[turnIndex];
-    if(dictationEntry&&!dictationEntry.panel.hidden&&dictationEntry.seek){
-      const turnFraction=Math.max(0,Math.min(1,(time-getTurnStart(turnIndex))/duration));
-      if(scrubbingTurnIndex!==turnIndex)dictationEntry.seek.value=String(Math.round(turnFraction*1000));
-      if(dictationEntry.seekLabel&&scrubbingTurnIndex!==turnIndex){
-        dictationEntry.seekLabel.textContent='موضع الاستماع: '+Math.round(turnFraction*100)+'% · اسحب المؤشر للانتقال داخل الفقرة.';
-      }
-    }
+    updateFloatingAudio(time);
     const key = turnIndex + ':' + wordIndex;
     if (key === lastMark) return;
     lastMark = key;
