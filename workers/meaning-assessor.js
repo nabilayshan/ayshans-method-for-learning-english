@@ -6,7 +6,8 @@ const STATUS = new Set(["full", "partial", "absent", "contradicted"]);
 const userWindows = new Map();
 
 function response(data, status, origin) {
-  return new Response(JSON.stringify(data), {
+  const responseBody = status === 204 ? null : JSON.stringify(data);
+  return new Response(responseBody, {
     status: status || 200,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
