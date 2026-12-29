@@ -58,7 +58,9 @@ function sentenceText(source,token){
 }
 function contextFor(source,token,typedSource,typedToken){
  const marker=source.slice(Math.max(0,token.start-90),token.start)+'⟦'+token.text+'⟧'+source.slice(token.end,Math.min(source.length,token.end+100));
- return {line:token.line,sentence:token.sentence,wordPosition:token.index+1,referenceSentence:sentenceText(source,token),referenceContext:marker.trim(),typedSentence:typedToken?sentenceText(typedSource,typedToken):'',before:source.slice(Math.max(0,token.start-55),token.start).trim(),after:source.slice(token.end,Math.min(source.length,token.end+65)).trim()};
+ const typedParts=String(typedSource||'').split(/[.!?\n]+/);
+ const typedSentence=typedToken?sentenceText(typedSource,typedToken):(typedParts[Math.max(0,token.sentence-1)]||'').trim();
+ return {line:token.line,sentence:token.sentence,wordPosition:token.index+1,referenceSentence:sentenceText(source,token),referenceContext:marker.trim(),typedSentence:typedSentence,before:source.slice(Math.max(0,token.start-55),token.start).trim(),after:source.slice(token.end,Math.min(source.length,token.end+65)).trim()};
 }
 function compare(expectedText,typedText){
  const reference=String(expectedText||''),answer=String(typedText||''),expected=lexicalTokens(reference),typed=lexicalTokens(answer);
@@ -81,6 +83,7 @@ function compare(expectedText,typedText){
  const states=new Map();expected.forEach(token=>states.set(token.index,{token:token,parts:expandToken(token).length,matched:0,spelling:false,wrong:false,missing:0,actualTokens:new Set()}));
  aligned.forEach(item=>{if(!item.expected)return;const state=states.get(item.expected.parent);if(item.kind==='same'){state.matched++;if(item.actual)state.actualTokens.add(item.actual.parent);}else if(item.kind==='spelling'){state.matched+=0.5;state.spelling=true;if(item.actual)state.actualTokens.add(item.actual.parent);}else if(item.kind==='wrong'){state.wrong=true;if(item.actual)state.actualTokens.add(item.actual.parent);}else if(item.kind==='missing')state.missing++;});
  const operations=[],emitted=new Set(),emittedTyped=new Set();
+ aligned.forEach(function(item){if((item.kind==='spelling'||item.kind==='wrong')&&item.actual)emittedTyped.add(item.actual.parent);});
  aligned.forEach((item,index)=>{
   if(item.kind==='same')return;
   if(item.kind==='missing'&&item.expected){
