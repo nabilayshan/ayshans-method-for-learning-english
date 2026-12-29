@@ -585,7 +585,7 @@ async function start(){
     dictationToggle.addEventListener('click',function(){toggleDictation(turnIndex);});
     dictationClose.addEventListener('click',function(){toggleDictation(turnIndex,false);});
     dictationListen.addEventListener('click',function(){listenToDictationTurn(turnIndex);});
-    meaningSubmit.addEventListener('click',function(){renderMeaningResult(turnIndex);});
+    meaningSubmit.addEventListener('click',function(){startMeaningAssessment(turnIndex);});
     englishSubmit.addEventListener('click',function(){renderEnglishResult(turnIndex);});
     function updateSaveState(){
       dictationCards[turnIndex].savedSnapshotId=null;
@@ -594,6 +594,7 @@ async function start(){
     }
     function invalidateMeaningResult(){
       dictationCards[turnIndex].meaningResult.hidden=true;
+      dictationCards[turnIndex].meaningRequestId=(dictationCards[turnIndex].meaningRequestId||0)+1;
       dictationCards[turnIndex].lastMeaningResult=null;
       translationBox.hidden=true;
       translationButton.textContent='اعرض الترجمة الصحيحة';
@@ -1281,11 +1282,108 @@ async function start(){
     });
   }
 
-  function renderMeaningResult(index){
+  function setMeaningStatus(entry,message,kind){
+    if(!entry||!entry.meaningResult)return;
+    let node=entry.meaningResult.querySelector('.dictation-ai-status');
+    if(!node){node=document.createElement('p');node.className='dictation-ai-status';entry.meaningResult.appendChild(node);}
+    node.textContent=message;
+    node.dataset.kind=kind||'info';
+  }
+
+  function mapAiMeaningResult(data){
+    const criteria=Array.isArray(data.criteria)?data.criteria:[];
+    const details=criteria.map(function(item){
+      return {
+        label:String(item.label||''),
+        weight:Number(item.weight)||0,
+        coverage:Number(item.coverage)||0,
+        earned:Number(item.earned)||0,
+        status:String(item.status||'missing'),
+        evidence:String(item.evidence||''),
+        feedback:String(item.feedback||'')
+      };
+    });
+    return {
+      method:'ai_semantic',
+      score:Math.max(0,Math.min(100,Number(data.score)||0)),
+      matched:details.filter(function(item){return item.status==='full';}).map(function(item){return item.label;}),
+      partial:details.filter(function(item){return item.status==='partial';}).map(function(item){return item.label;}),
+      missing:details.filter(function(item){return item.status==='missing'||item.status==='contradicted';}).map(function(item){return item.label;}),
+      details:details,
+      feedback:String(data.feedback||''),
+      hasAnswer:true
+    };
+  }
+
+  async function startMeaningAssessment(index){
     const entry=dictationCards[index];if(!entry)return;
     const answer=String(entry.meaningTextarea.value||'').trim();
     if(!answer){setStatus('اكتب شرحك بالعربية أولاً.');entry.meaningTextarea.focus();return;}
-    const turn=L.turns[index],result= evaluateArabicMeaning(answer,turn);
+    const requestId=(entry.meaningRequestId||0)+1;
+    entry.meaningRequestId=requestId;
+    renderMeaningResult(index,evaluateArabicMeaning(answer,L.turns[index]));
+    const client=window.AyshanSupabase;
+    if(!client||!client.auth||!client.functions){
+      setMeaningStatus(entry,'التقييم الأساسي جاهز. يتطلب التحليل الدلالي الإضافي تسجيل الدخول إلى الحساب.','info');
+      return;
+    }
+    try{
+      const sessionResult=await client.auth.getSession();
+      if(entry.meaningRequestId!==requestId)return;
+      const session=sessionResult&&sessionResult.data?sessionResult.data.session:null;
+      if(!session){
+        setMeaningStatus(entry,'التقييم الأساسي جاهز. سجّل الدخول لتفعيل التحليل الدلالي المتقدم.','info');
+        return;
+      }
+      setMeaningStatus(entry,'جارٍ تحليل المعنى والسياق والمرادفات والنفي…','loading');
+      const turn=L.turns[index];
+      const criteria=(Array.isArray(turn.meaningRubric)?turn.meaningRubric:[]).map(function(item,criterionIndex){
+        return {
+          id:'c'+criterionIndex,
+          label:String(item.label||''),
+          weight:Number(item.weight)||0,
+          fullVariants:Array.isArray(item.fullVariants)&&item.fullVariants.length?item.fullVariants:(Array.isArray(item.variants)?item.variants:[]),
+          partialVariants:Array.isArray(item.partialVariants)?item.partialVariants:[]
+        };
+      });
+      const response=await client.functions.invoke('arabic-meaning-grader',{
+        body:{
+          answer:answer,
+          referenceArabic:String(turn.arabicTranslation||''),
+          referenceEnglish:String(turn.text||''),
+          criteria:criteria
+        }
+      });
+      if(entry.meaningRequestId!==requestId)return;
+      if(response.error||!response.data||response.data.error){
+        const code=response.data&&response.data.error?response.data.error:'';
+        const message=code==='AI_NOT_CONFIGURED'
+          ?'التقييم الأساسي جاهز. بقي تفعيل خدمة الذكاء الاصطناعي بإضافة مفتاح Cloudflare إلى أسرار Supabase.'
+          :code==='RATE_LIMITED'
+            ?'وصلت إلى حد طلبات التحليل في الدقيقة. يمكنك استخدام النتيجة الأساسية والمحاولة لاحقاً.'
+            :'تعذر تشغيل التحليل الذكي الآن؛ احتفظنا بالنتيجة الأساسية ولم نفقد إجابتك.';
+        setMeaningStatus(entry,message,'warning');
+        return;
+      }
+      if(response.data.method!=='ai_semantic'||!Array.isArray(response.data.criteria)){
+        setMeaningStatus(entry,'وصل رد غير مكتمل من خدمة التقييم؛ بقيت النتيجة الأساسية كما هي.','warning');
+        return;
+      }
+      const enhanced=mapAiMeaningResult(response.data);
+      renderMeaningResult(index,enhanced);
+      setStatus('اكتمل التحليل الدلالي المتقدم لإجابتك العربية.');
+    }catch(_){
+      if(entry.meaningRequestId===requestId){
+        setMeaningStatus(entry,'تعذر الاتصال بخدمة التقييم المتقدم. النتيجة الأساسية محفوظة.','warning');
+      }
+    }
+  }
+
+  function renderMeaningResult(index,suppliedResult){
+    const entry=dictationCards[index];if(!entry)return;
+    const answer=String(entry.meaningTextarea.value||'').trim();
+    if(!answer){setStatus('اكتب شرحك بالعربية أولاً.');entry.meaningTextarea.focus();return;}
+    const turn=L.turns[index],result=suppliedResult||evaluateArabicMeaning(answer,turn);
     entry.lastMeaningResult=result;entry.savedSnapshotId=null;
     entry.save.disabled=false;entry.save.textContent='حفظ المرحلة';
     const root=entry.meaningResult;root.replaceChildren();root.hidden=false;
@@ -1293,7 +1391,9 @@ async function start(){
     const score=document.createElement('div');score.className='dictation-meaning-score';score.textContent=String(result.score)+'%';
     const intro=document.createElement('div');intro.className='dictation-meaning-intro';
     const summary=document.createElement('strong');
-    summary.textContent=result.score>=90?'فهمت معظم الأفكار الأساسية':result.score>=75?'فهم جيد مع نقاط قليلة للمراجعة':result.score>=50?'فهم جزئي؛ راجع الأفكار غير المكتملة':'تحتاج الإجابة إلى مراجعة الفكرة العامة';
+    summary.textContent=result.method==='ai_semantic'
+      ?(result.score>=90?'التحليل الدلالي: فهم ممتاز':result.score>=75?'التحليل الدلالي: فهم جيد جداً':result.score>=50?'التحليل الدلالي: فهم جزئي':'التحليل الدلالي: تحتاج الإجابة إلى مراجعة')
+      :(result.score>=90?'فهمت معظم الأفكار الأساسية':result.score>=75?'فهم جيد مع نقاط قليلة للمراجعة':result.score>=50?'فهم جزئي؛ راجع الأفكار غير المكتملة':'تحتاج الإجابة إلى مراجعة الفكرة العامة');
     const detail=document.createElement('p');
     detail.textContent='الأفكار الكاملة: '+result.matched.length+' · الجزئية: '+result.partial.length+' · غير المرصودة: '+result.missing.length;
     intro.append(summary,detail);top.append(score,intro);root.appendChild(top);
@@ -1303,8 +1403,14 @@ async function start(){
     appendMeaningEvidence(root,'أفكار التقطتها جزئياً',result.details.filter(x=>x.coverage>=35&&x.coverage<85),'is-partial');
     appendMeaningItems(root,'أفكار لم تظهر بوضوح',result.missing,'is-missing','لا توجد أفكار أساسية مفقودة في معيار هذه الفقرة.');
     const note=document.createElement('p');note.className='dictation-meaning-note';
-    note.textContent='الدرجة تميّز بين الصياغات الكاملة والأدلة الجزئية، وتفحص النفي والسياق. تبقى النتيجة آلية قابلة للمراجعة وليست حكماً معصوماً.';
+    note.textContent=result.method==='ai_semantic'
+      ?'هذه نتيجة تحليل دلالي مدعوم بنموذج ذكاء اصطناعي، مع التحقق من الاقتباسات الواردة من إجابتك. راجع الأدلة قبل اعتمادها.'
+      :'الدرجة تميّز بين الصياغات الكاملة والأدلة الجزئية، وتفحص النفي والسياق. تبقى النتيجة آلية قابلة للمراجعة وليست حكماً معصوماً.';
     root.appendChild(note);
+    if(result.feedback){
+      const aiFeedback=document.createElement('p');aiFeedback.className='dictation-ai-feedback';
+      aiFeedback.textContent=result.feedback;root.appendChild(aiFeedback);
+    }
     updateDictationAttempt(index);
     setStatus('ظهرت نتيجة فهم المعنى بالعربية. يمكنك مراجعة الترجمة الصحيحة بشكل مستقل.');
   }
