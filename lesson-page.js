@@ -967,10 +967,10 @@ async function start(){
   function syncDictationButtons(){
     dictationCards.forEach(function(entry,index){
       if(!entry||!entry.listen)return;
-      const active=dictationTurnIndex===index&&repeatTurnIndex===index;
-      entry.listen.textContent=active?'⏹ إيقاف التكرار':'⟳ تكرار مستمر';
+      const active=dictationTurnIndex===index&&playing;
+      entry.listen.textContent=active?'⏸ إيقاف الاستماع':'▶ استمع إلى الفقرة';
       entry.listen.setAttribute('aria-pressed',String(active));
-      entry.listen.title=active?'إيقاف التكرار المستمر لهذه الفقرة':'تشغيل الفقرة باستمرار حتى إيقافه يدوياً';
+      entry.listen.title=active?'إيقاف الاستماع إلى هذه الفقرة':'تشغيل هذه الفقرة مرة واحدة';
     });
   }
 
@@ -1023,16 +1023,22 @@ async function start(){
 
   function listenToDictationTurn(index){
     const entry=dictationCards[index];if(!entry)return;
-    if(!isTurnReadingEnabled(index)){setStatus('القراءة الصوتية متوقفة لهذه الفقرة. أعد تفعيلها قبل اختبار الاستماع.');return;}
-    if(repeatTurnIndex===index){
-      setRepeatTurn(null);if(hasAudio&&playing)audio.pause();
-      setStatus('أُوقف التكرار المستمر. إجابتك المكتوبة لم تُمسح.');return;
+    if(!isTurnReadingEnabled(index)){setStatus('القراءة الصوتية متوقفة لهذه الفقرة. فعّلها أولاً.');return;}
+    if(hasAudio){
+      if(playing&&dictationTurnIndex===index){audio.pause();return;}
+      if(repeatTurnIndex!==null)setRepeatTurn(null);
+      dictationTurnIndex=index;paragraphStopIndex=index;completedParagraph=null;
+      playAudio();
+      return;
     }
-    if(repeatTurnIndex!==null)setRepeatTurn(null);
-    dictationTurnIndex=index;paragraphStopIndex=index;completedParagraph=null;
-    setRepeatTurn(index);
-    if(hasAudio)beginAudioRepeat(index,true);else speakRepeatTurn(index);
-    syncDictationButtons();
+    if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){
+      setStatus('ميزة النطق غير متاحة على هذا المتصفح.');return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance=new SpeechSynthesisUtterance(String(L.turns[index].text||''));
+    utterance.lang='en-US';utterance.rate=0.9;
+    utterance.onend=function(){setStatus('انتهى الاستماع إلى الفقرة.');};
+    window.speechSynthesis.speak(utterance);
   }
 
   function appendDiffLine(parent,label,parts){
