@@ -1545,6 +1545,8 @@ async function start(){
       meaningMissing:entry.lastMeaningResult?entry.lastMeaningResult.missing:[],
       meaningPartial:entry.lastMeaningResult?entry.lastMeaningResult.partial:[],
       meaningDetails:entry.lastMeaningResult?entry.lastMeaningResult.details:[],
+      meaningMethod:entry.lastMeaningResult&&entry.lastMeaningResult.method?entry.lastMeaningResult.method:'local_rubric',
+      meaningFeedback:entry.lastMeaningResult&&entry.lastMeaningResult.feedback?entry.lastMeaningResult.feedback:'',
       referenceTranslation:String(L.turns[index].arabicTranslation||''),
       sourceText:String(L.turns[index].text||''),
       score:comparison?Number(comparison.score):null,
