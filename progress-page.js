@@ -42,13 +42,16 @@ function renderLearningOverview(){
   const progress=readJSON(PROGRESS_KEY,{});
   const rows=Object.values(progress&&typeof progress==='object'?progress:{});
   const attempts=collectDictationAttempts();
-  const avg=attempts.length?Math.round(attempts.reduce((sum,item)=>sum+(Number(item.score)||0),0)/attempts.length):0;
+  const listeningAttempts=attempts.filter(item=>item.score!==null&&item.score!==undefined&&Number.isFinite(Number(item.score)));
+  const meaningAttempts=attempts.filter(item=>item.meaningScore!==null&&item.meaningScore!==undefined&&Number.isFinite(Number(item.meaningScore)));
+  const avg=listeningAttempts.length?Math.round(listeningAttempts.reduce((sum,item)=>sum+Number(item.score),0)/listeningAttempts.length):null;
   const visited=rows.filter(item=>Number(item.lastOpenedAt)>0).length;
   const last=rows.slice().sort((a,b)=>Number(b.updatedAt)-Number(a.updatedAt))[0];
   const metrics=[
     ['دروس بدأت بها',visited,'الدروس التي فتحتها على هذا الحساب أو الجهاز'],
-    ['محاولات الاستماع',attempts.length,'اختبارات الإملاء المسجلة'],
-    ['متوسط الدرجات',attempts.length?avg+'%':'—','متوسط نتائج محاولاتك المسجلة'],
+    ['اختبارات الاستماع',listeningAttempts.length,'محاولات الكتابة التي تم تصحيحها'],
+    ['تقييمات الفهم',meaningAttempts.length,'شروح عربية تم تقييمها دلالياً'],
+    ['متوسط الاستماع',avg===null?'—':avg+'%','متوسط نتائج الكتابة المصححة'],
     ['آخر نشاط',last?stamp(last.updatedAt):'—',last?(last.lessonTitle||'آخر درس'):'لم يبدأ نشاط بعد']
   ];
   const root=$('learning-overview');if(!root)return;root.replaceChildren();
@@ -84,7 +87,7 @@ function renderRecentDictation(){
       el('div','dictation-row-meta','الفقرة '+(Number(item.turnIndex||0)+1)+' · '+stamp(item.createdAt)));
     const link=el('a','','مراجعة الدرس');
     link.href='./lesson.html?id='+encodeURIComponent(item.lessonId)+'#turn-'+Number(item.turnIndex||0);
-    const score=el('span','dictation-score-pill',(Number(item.score)||0)+'%');
+    const score=el('span','dictation-score-pill',item.score!==null&&item.score!==undefined&&Number.isFinite(Number(item.score))?'استماع '+Number(item.score)+'%':(item.meaningScore!==null&&item.meaningScore!==undefined?'فهم '+Number(item.meaningScore)+'%':'—'));
     details.appendChild(link);row.append(details,score);root.appendChild(row);
   });
 }
