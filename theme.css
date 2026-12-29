@@ -741,3 +741,31 @@ html[data-theme="dark"] .dictation-ai-status{background:#203450!important;color:
 html[data-theme="dark"] .dictation-ai-status[data-kind="loading"]{background:#1b3d62!important;color:#dcecff!important;border-color:#4c75a7!important}
 html[data-theme="dark"] .dictation-ai-status[data-kind="warning"]{background:#4a391f!important;color:#ffebc2!important;border-color:#81683b!important}
 html[data-theme="dark"] .dictation-ai-feedback{background:#1b2d47!important;color:#d7e6ff!important;border-color:#5b8fd9!important}
+
+
+/* Keep the cloud account control clear of the persistent audio dock.
+   The dock owns the bottom safe area while a lesson is open; the cloud
+   panel is lifted above it instead of competing for the same screen space. */
+body.has-floating-audio-dock #cloud-sync-panel{
+  bottom:calc(82px + env(safe-area-inset-bottom))!important;
+  z-index:110!important;
+  max-height:calc(100dvh - 104px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+body.has-floating-audio-dock #cloud-sync-panel .cloud-card{
+  max-height:inherit;
+}
+@media(max-width:560px){
+  body.has-floating-audio-dock #cloud-sync-panel{
+    left:8px!important;
+    bottom:calc(76px + env(safe-area-inset-bottom))!important;
+    width:min(320px,calc(100vw - 16px))!important;
+    max-height:calc(100dvh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+@supports not (height:100dvh){
+  body.has-floating-audio-dock #cloud-sync-panel{
+    max-height:calc(100vh - 104px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
