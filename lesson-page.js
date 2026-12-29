@@ -1361,12 +1361,20 @@ async function start(){
       });
       if(entry.meaningRequestId!==requestId)return;
       if(response.error||!response.data||response.data.error){
-        const code=response.data&&response.data.error?response.data.error:'';
+        let code=response.data&&response.data.error?response.data.error:'';
+        if(!code&&response.error&&response.error.context&&typeof response.error.context.clone==='function'){
+          try{
+            const errorBody=await response.error.context.clone().json();
+            code=errorBody&&errorBody.error?errorBody.error:'';
+          }catch(_){}
+        }
         const message=code==='AI_NOT_CONFIGURED'
-          ?'التقييم الأساسي جاهز. بقي تفعيل خدمة الذكاء الاصطناعي بإضافة مفتاح Cloudflare إلى أسرار Supabase.'
+          ?'التقييم المحلي جاهز. فعّل التحليل الذكي بإضافة مفتاح Cloudflare مرة واحدة إلى أسرار Supabase.'
           :code==='RATE_LIMITED'
             ?'وصلت إلى حد طلبات التحليل في الدقيقة. يمكنك استخدام النتيجة الأساسية والمحاولة لاحقاً.'
-            :'تعذر تشغيل التحليل الذكي الآن؛ احتفظنا بالنتيجة الأساسية ولم نفقد إجابتك.';
+            :code==='AI_PROVIDER_ERROR'
+              ?'تعذر الوصول إلى نموذج Cloudflare. تحقق من صلاحية Workers AI Read ومن الحصة المجانية.'
+              :'تعذر تشغيل التحليل الذكي الآن؛ احتفظنا بالنتيجة الأساسية ولم نفقد إجابتك.';
         setMeaningStatus(entry,message,'warning');
         return;
       }
