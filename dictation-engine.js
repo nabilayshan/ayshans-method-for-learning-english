@@ -1,21 +1,21 @@
 (function(root){
 'use strict';
 const C={
- "you're":["you","are"],"youre":["you","are"],"we're":["we","are"],"were":["we","are"],"they're":["they","are"],"theyre":["they","are"],
- "i'm":["i","am"],"im":["i","am"],"it's":["it","is"],"its":["it","is"],"he's":["he","is"],"hes":["he","is"],"she's":["she","is"],"shes":["she","is"],
- "that's":["that","is"],"thats":["that","is"],"there's":["there","is"],"theres":["there","is"],"here's":["here","is"],"heres":["here","is"],
- "what's":["what","is"],"whats":["what","is"],"who's":["who","is"],"whos":["who","is"],"where's":["where","is"],"wheres":["where","is"],
- "when's":["when","is"],"whens":["when","is"],"how's":["how","is"],"hows":["how","is"],"i've":["i","have"],"ive":["i","have"],
+ "you're":["you","are"],"youre":["you","are"],"we're":["we","are"],"they're":["they","are"],"theyre":["they","are"],
+ "i'm":["i","am"],"im":["i","am"],"it's":["it","is"],"he's":["he","is"],"she's":["she","is"],
+ "that's":["that","is"],"there's":["there","is"],"here's":["here","is"],
+ "what's":["what","is"],"who's":["who","is"],"where's":["where","is"],
+ "when's":["when","is"],"how's":["how","is"],"i've":["i","have"],"ive":["i","have"],
  "you've":["you","have"],"youve":["you","have"],"we've":["we","have"],"weve":["we","have"],"they've":["they","have"],"theyve":["they","have"],
  "could've":["could","have"],"couldve":["could","have"],"should've":["should","have"],"shouldve":["should","have"],"would've":["would","have"],"wouldve":["would","have"],
- "i'll":["i","will"],"ill":["i","will"],"you'll":["you","will"],"youll":["you","will"],"he'll":["he","will"],"hell":["he","will"],
- "she'll":["she","will"],"shell":["she","will"],"we'll":["we","will"],"well":["we","will"],"they'll":["they","will"],"theyll":["they","will"],
- "can't":["can","not"],"cant":["can","not"],"won't":["will","not"],"wont":["will","not"],"don't":["do","not"],"dont":["do","not"],
- "doesn't":["does","not"],"doesnt":["does","not"],"didn't":["did","not"],"didnt":["did","not"],"isn't":["is","not"],"isnt":["is","not"],
- "aren't":["are","not"],"arent":["are","not"],"wasn't":["was","not"],"wasnt":["was","not"],"weren't":["were","not"],"werent":["were","not"],
- "haven't":["have","not"],"havent":["have","not"],"hasn't":["has","not"],"hasnt":["has","not"],"hadn't":["had","not"],"hadnt":["had","not"],
- "shouldn't":["should","not"],"shouldnt":["should","not"],"couldn't":["could","not"],"couldnt":["could","not"],"wouldn't":["would","not"],"wouldnt":["would","not"],
- "mustn't":["must","not"],"mustnt":["must","not"],"needn't":["need","not"],"neednt":["need","not"],"let's":["let","us"],"lets":["let","us"]
+ "i'll":["i","will"],"ill":["i","will"],"you'll":["you","will"],"youll":["you","will"],"he'll":["he","will"],
+ "she'll":["she","will"],"we'll":["we","will"],"they'll":["they","will"],"theyll":["they","will"],
+ "can't":["can","not"],"won't":["will","not"],"don't":["do","not"],
+ "doesn't":["does","not"],"didn't":["did","not"],"isn't":["is","not"],
+ "aren't":["are","not"],"wasn't":["was","not"],"weren't":["were","not"],
+ "haven't":["have","not"],"hasn't":["has","not"],"hadn't":["had","not"],
+ "shouldn't":["should","not"],"couldn't":["could","not"],"wouldn't":["would","not"],
+ "mustn't":["must","not"],"needn't":["need","not"],"let's":["let","us"],"lets":["let","us"]
 };
 const CONTRACTION_SUFFIX={
  "can't":"n't","cant":"n't","won't":"n't","wont":"n't","don't":"n't","dont":"n't",
@@ -126,9 +126,21 @@ function compare(expectedText,typedText){
  operations.reverse();
  const counts={correct:0,spelling:0,wrong:0,missing:0,missingSuffix:0,extra:0,expectedWords:a.length,typedWords:b.length};
  operations.forEach(op=>{if(op.kind==='missing-suffix')counts.missingSuffix++;else if(Object.prototype.hasOwnProperty.call(counts,op.kind))counts[op.kind]++;});
- const earned=Math.max(0,counts.correct+counts.spelling*0.5-counts.extra*0.5);
- const score=a.length?Math.max(0,Math.min(100,Math.round(earned/a.length*100))):(b.length?0:100);
- return {expectedText:expectedSource,typedText:typedSource,operations,counts,score,perfect:operations.every(op=>op.kind==='correct'),expectedTokenCount:expandTokens(expectedSource).originals.length,typedTokenCount:expandTokens(typedSource).originals.length};
+ const expectedScoreWeight=a.reduce((sum,unit)=>sum+(unit.contracted&&unit.partIndex>0?0.5:1),0);
+ const earned=operations.reduce((sum,op)=>{
+  const unit=op.expectedPart? a.find(x=>x.tokenIndex===op.expectedIndex&&x.canonical===op.expectedPart):null;
+  const weight=unit&&unit.contracted&&unit.partIndex>0?0.5:1;
+  if(op.kind==='correct')return sum+weight;
+  if(op.kind==='spelling')return sum+weight*0.5;
+  if(op.kind==='extra')return sum-0.5;
+  return sum;
+ },0);
+ const score=expectedScoreWeight?Math.max(0,Math.min(100,Math.round(earned/expectedScoreWeight*100))):(b.length?0:100);
+ const expectedTokenCount=expandTokens(expectedSource).originals.length;
+ const typedTokenCount=expandTokens(typedSource).originals.length;
+ counts.expectedWords=expectedTokenCount;
+ counts.typedWords=typedTokenCount;
+ return {expectedText:expectedSource,typedText:typedSource,operations,counts,score,perfect:operations.every(op=>op.kind==='correct'),expectedTokenCount,typedTokenCount,expectedScoreWeight};
 }
 root.AyshanDictationCore={compare:compare,normalizeWord:normalizeWord,tokenize:function(value){return expandTokens(value).units;}};
 })(window);
