@@ -642,3 +642,102 @@ html[data-theme="dark"] .site-drawer-foot{color:#8298ba!important}
 @media(prefers-reduced-motion:reduce){
   .site-drawer,.site-drawer-backdrop{transition:none!important}
 }
+
+
+/* Independent meaning and dictation assessments */
+.dictation-meaning-actions,.dictation-english-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
+.dictation-meaning-actions button,.dictation-english-actions button{flex:1 1 115px;min-width:0;min-height:37px;font-size:11px;padding:7px 9px}
+.dictation-meaning-task .dictation-meaning-input,.dictation-english-task .dictation-input{min-height:106px}
+.dictation-meaning-result{display:grid;gap:9px;margin-top:9px;padding:12px;border:1px solid #cbdcf5;border-radius:12px;background:#eef5ff}
+.dictation-meaning-result[hidden],.dictation-result[hidden],.dictation-arabic-translation[hidden]{display:none!important}
+.dictation-meaning-evidence{display:grid;gap:6px;padding:9px 10px;border-radius:10px;border:1px solid #dce7f7;background:#fff}
+.dictation-meaning-evidence h5{margin:0;font-size:11px}
+.meaning-evidence-row{display:grid;gap:3px;padding:7px 8px;border-radius:8px;background:#f5f8ff}
+.meaning-evidence-row strong{font-size:11px;color:#2b4e83}
+.meaning-evidence-row blockquote{margin:0;border-inline-start:3px solid #7ca9e9;padding:3px 8px;color:#49648d;font-size:11px}
+.dictation-meaning-evidence.is-matched{border-color:#b9dfc9;background:#effaf3}
+.dictation-meaning-evidence.is-partial{border-color:#ecd4a1;background:#fff8e8}
+.dictation-meaning-list.is-missing{background:#fff1f1;border-color:#f1c9cc}
+.dictation-translation-button{background:#edf4ff!important;color:#285eaf!important;border-color:#d0e0f7!important}
+.dictation-arabic-translation{margin-top:8px;border:1px solid #c6d9f3;border-radius:11px;padding:11px 12px;background:#f3f7ff}
+.dictation-arabic-translation p{margin:0;direction:rtl;text-align:right;unicode-bidi:plaintext;line-height:2;font-size:14px;color:#203e6b;overflow-wrap:anywhere}
+.dictation-error-location{margin-top:8px;color:#315a92;font-size:10px;font-weight:850}
+.dictation-error-context{display:grid;gap:3px;margin-top:6px;padding:8px 10px;border-radius:9px;background:#eff5ff;border:1px solid #d7e4f6;min-width:0}
+.dictation-error-context small{color:#6e86aa;font-size:9px;font-weight:850}
+.dictation-error-context p{margin:0;color:#233e66;font-size:12px;line-height:1.7;direction:ltr;text-align:left;unicode-bidi:plaintext;overflow-wrap:anywhere}
+.dictation-error-context.is-typed{background:#fff8e9;border-color:#eeddb5}
+.dictation-error-context.is-typed p{color:#6f4d19}
+.dictation-correction-partial-contraction .dictation-correction-badge{background:#e4f0ff!important;color:#18519b!important;border-color:#b7d0f2!important}
+.token-partial{background:#e8f2ff!important;color:#194f94!important;border:1px solid #bdd5f3!important}
+.dictation-actions.dictation-meaning-actions,.dictation-actions.dictation-english-actions{padding-top:2px}
+.dictation-english-actions .dictation-save{background:#e8f5ed!important;color:#176944!important;border-color:#c4e3d1!important}
+.dictation-english-actions .dictation-listen{background:#edf4ff!important;color:#245da9!important;border-color:#d3e3f7!important}
+
+/* Always-available audio control dock */
+#floating-audio-dock{
+  position:fixed;z-index:120;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);width:min(720px,calc(100% - 24px));
+  display:flex;align-items:center;gap:12px;padding:10px 12px;
+  border:1px solid #c9daf2;border-radius:16px;
+  background:rgba(255,255,255,.97);box-shadow:0 12px 34px rgba(27,65,129,.22);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)
+}
+#floating-audio-dock[hidden]{display:none!important}
+#floating-audio-dock .floating-repeat{
+  flex:0 0 auto;min-height:38px;border:1px solid #cbdcf4;border-radius:10px;
+  padding:7px 11px;background:#eaf2ff;color:#2559a7;font-size:11px;font-weight:850
+}
+#floating-audio-dock .floating-repeat.is-active{background:#fff0f0;color:#ad3547;border-color:#e9bfc5}
+#floating-audio-dock .floating-audio-track{display:grid;gap:4px;min-width:0;flex:1}
+#floating-audio-time{display:block;color:#60799f;font-size:9px;direction:ltr;text-align:center;font-variant-numeric:tabular-nums}
+#floating-audio-seek{display:block;width:100%;min-height:25px;accent-color:#326ed2;cursor:ew-resize;touch-action:pan-x}
+body.has-floating-audio-dock{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.repeat-toggle{display:none!important}
+@media(max-width:560px){
+  #floating-audio-dock{bottom:calc(8px + env(safe-area-inset-bottom));width:calc(100% - 16px);padding:8px 9px;gap:9px;border-radius:13px}
+  #floating-audio-dock .floating-repeat{min-height:36px;padding:6px 8px;font-size:10px}
+  #floating-audio-time{font-size:8px}
+  #floating-audio-seek{min-height:27px}
+  .dictation-meaning-actions,.dictation-english-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dictation-meaning-actions button,.dictation-english-actions button{width:100%;min-width:0;white-space:normal}
+  .dictation-error-context p{font-size:11px}
+}
+html[data-theme="dark"] .dictation-meaning-result{background:#172c49!important;border-color:#365985!important}
+html[data-theme="dark"] .dictation-meaning-evidence{background:#14243b!important;border-color:#344c6f!important}
+html[data-theme="dark"] .meaning-evidence-row{background:#1a2c47!important}
+html[data-theme="dark"] .meaning-evidence-row strong{color:#e0ebff!important}
+html[data-theme="dark"] .meaning-evidence-row blockquote{color:#bfd2ee!important;border-color:#709cda!important}
+html[data-theme="dark"] .dictation-meaning-evidence.is-matched{background:#153b2c!important;border-color:#3b815a!important}
+html[data-theme="dark"] .dictation-meaning-evidence.is-partial{background:#49371e!important;border-color:#8a6a36!important}
+html[data-theme="dark"] .dictation-meaning-list.is-missing{background:#512a35!important;border-color:#975362!important;color:#ffe0e5!important}
+html[data-theme="dark"] .dictation-translation-button{background:#203b61!important;color:#dbeaff!important;border-color:#456a9c!important}
+html[data-theme="dark"] .dictation-arabic-translation{background:#192d49!important;border-color:#496b9a!important}
+html[data-theme="dark"] .dictation-arabic-translation p{color:#e1ebff!important}
+html[data-theme="dark"] .dictation-error-location{color:#b4cff7!important}
+html[data-theme="dark"] .dictation-error-context{background:#1b2e49!important;border-color:#3d587d!important}
+html[data-theme="dark"] .dictation-error-context small{color:#a8c1e5!important}
+html[data-theme="dark"] .dictation-error-context p{color:#e2ecff!important}
+html[data-theme="dark"] .dictation-error-context.is-typed{background:#46361f!important;border-color:#806333!important}
+html[data-theme="dark"] .dictation-error-context.is-typed p{color:#ffe7b9!important}
+html[data-theme="dark"] .dictation-correction-partial-contraction .dictation-correction-badge{background:#203e66!important;color:#d9eaff!important;border-color:#4c73a4!important}
+html[data-theme="dark"] .token-partial{background:#1f416a!important;color:#d9eaff!important;border-color:#4c75a6!important}
+html[data-theme="dark"] .dictation-english-actions .dictation-save{background:#194c3a!important;color:#d8f7e6!important;border-color:#408969!important}
+html[data-theme="dark"] .dictation-english-actions .dictation-listen{background:#1d4269!important;color:#d6ecff!important;border-color:#4779ab!important}
+html[data-theme="dark"] #floating-audio-dock{background:rgba(19,32,52,.97)!important;border-color:#385575!important;box-shadow:0 12px 34px #0008}
+html[data-theme="dark"] #floating-audio-dock .floating-repeat{background:#203d65!important;color:#dceaff!important;border-color:#456a9a!important}
+html[data-theme="dark"] #floating-audio-dock .floating-repeat.is-active{background:#5a2d3a!important;color:#ffdee4!important;border-color:#9b5464!important}
+html[data-theme="dark"] #floating-audio-time{color:#b6cae8!important}
+@media(prefers-reduced-motion:reduce){#floating-audio-dock{transition:none!important}}
+
+
+.dictation-ai-status,.dictation-ai-feedback{
+  margin:7px 0 0;padding:8px 10px;border-radius:9px;font-size:11px;line-height:1.7
+}
+.dictation-ai-status{background:#eef5ff;color:#315b94;border:1px solid #d4e3f8}
+.dictation-ai-status[data-kind="loading"]{background:#eaf4ff;color:#245ca7;border-color:#c9def8}
+.dictation-ai-status[data-kind="warning"]{background:#fff7e9;color:#76531c;border-color:#f0ddb5}
+.dictation-ai-feedback{background:#f2f7ff;color:#3d5b86;border-right:3px solid #5e8fd5}
+html[data-theme="dark"] .dictation-ai-status{background:#203450!important;color:#d7e8ff!important;border-color:#49668d!important}
+html[data-theme="dark"] .dictation-ai-status[data-kind="loading"]{background:#1b3d62!important;color:#dcecff!important;border-color:#4c75a7!important}
+html[data-theme="dark"] .dictation-ai-status[data-kind="warning"]{background:#4a391f!important;color:#ffebc2!important;border-color:#81683b!important}
+html[data-theme="dark"] .dictation-ai-feedback{background:#1b2d47!important;color:#d7e6ff!important;border-color:#5b8fd9!important}

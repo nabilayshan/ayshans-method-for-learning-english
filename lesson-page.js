@@ -109,7 +109,7 @@ async function start(){
   let audioTimingReady = false;
   let expectedInternalSeek = null;
   let lastTrackedProgressTurn = null;
-  let scrubbingTurnIndex = null;
+  let floatingScrubbing = false;
   let lastScrubbedTurnIndex = null;
   let lastScrubbedTime = null;
   const repeatButtons = [];
@@ -166,6 +166,13 @@ async function start(){
     }
     updateRepeatButtons();
     syncDictationButtons();
+    const floatingRepeat=$('floating-repeat');
+    if(floatingRepeat){
+      const active=repeatTurnIndex!==null;
+      floatingRepeat.classList.toggle('is-active',active);
+      floatingRepeat.setAttribute('aria-pressed',String(active));
+      floatingRepeat.textContent=active?'⏹ إيقاف التكرار · '+(repeatTurnIndex+1):'⟳ تكرار مستمر';
+    }
     if (repeatTurnIndex !== null) {
       setStatus('التكرار المستمر مفعّل للفقرة ' + (repeatTurnIndex + 1) + '. اضغط زر إيقاف التكرار عند الانتهاء.');
     }
@@ -346,7 +353,8 @@ async function start(){
     if(!Number.isFinite(mediaDuration)||mediaDuration<=0||estimatedTrackDuration<=0)return;
     timingScale=mediaDuration/estimatedTrackDuration;
     audioTimingReady=true;
-    dictationCards.forEach(function(entry){if(entry&&entry.seek)entry.seek.disabled=false;});
+    const floatingSeek=$('floating-audio-seek');
+    if(floatingSeek)floatingSeek.disabled=false;
     lastMark='';
     if(!audio.seeking)markAt(audio.currentTime||0);
     if(pendingAudioRepeatIndex!==null&&repeatTurnIndex===pendingAudioRepeatIndex){
@@ -467,7 +475,7 @@ async function start(){
     const dictationHead=document.createElement('div');
     dictationHead.className='dictation-panel-head';
     const dictationTitle=document.createElement('strong');
-    dictationTitle.textContent='اختبار الاستماع والكتابة';
+    dictationTitle.textContent='اختبار الفقرة';
     const hiddenBadge=document.createElement('span');
     hiddenBadge.className='dictation-hidden-badge';
     hiddenBadge.textContent='النص الأصلي مخفي';
@@ -475,7 +483,7 @@ async function start(){
 
     const dictationHint=document.createElement('p');
     dictationHint.className='dictation-hint';
-    dictationHint.textContent='استمع إلى الفقرة، ثم اكتب ما فهمته وما سمعته.';
+    dictationHint.textContent='اختبر فهمك أولاً، ثم دقة ما سمعته.';
 
     const dictationListen=document.createElement('button');
     dictationListen.type='button';
@@ -485,24 +493,49 @@ async function start(){
     const dictationMeaningSection=document.createElement('section');
     dictationMeaningSection.className='dictation-task dictation-meaning-task';
     const meaningTitle=document.createElement('h4');
-    meaningTitle.textContent='1. اشرح المعنى بالعربية';
+    meaningTitle.textContent='1 · فهم المعنى بالعربية';
     const meaningHint=document.createElement('p');
-    meaningHint.textContent='اكتب الفكرة بلغتك قبل إظهار الترجمة. لا يلزم تطابق الكلمات.';
+    meaningHint.textContent='اشرح الفكرة بأسلوبك، لا تترجم كلمة بكلمة.';
     const dictationMeaningTextarea=document.createElement('textarea');
     dictationMeaningTextarea.className='dictation-meaning-input';
     dictationMeaningTextarea.rows=4;
     dictationMeaningTextarea.dir='rtl';
     dictationMeaningTextarea.lang='ar';
     dictationMeaningTextarea.spellcheck=true;
-    dictationMeaningTextarea.placeholder='ما الفكرة التي فهمتها؟ اشرح المعنى بأسلوبك…';
-    dictationMeaningSection.append(meaningTitle,meaningHint,dictationMeaningTextarea);
+    dictationMeaningTextarea.placeholder='اكتب ما فهمته من الفقرة…';
+    const meaningActions=document.createElement('div');
+    meaningActions.className='dictation-actions dictation-meaning-actions';
+    const meaningSubmit=document.createElement('button');
+    meaningSubmit.type='button';
+    meaningSubmit.className='dictation-submit';
+    meaningSubmit.textContent='انظر نتيجة الفهم';
+    const meaningClear=document.createElement('button');
+    meaningClear.type='button';
+    meaningClear.className='dictation-clear';
+    meaningClear.textContent='مسح الإجابة';
+    const translationButton=document.createElement('button');
+    translationButton.type='button';
+    translationButton.className='dictation-translation-button';
+    translationButton.textContent='اعرض الترجمة الصحيحة';
+    meaningActions.append(meaningSubmit,meaningClear,translationButton);
+    const meaningResult=document.createElement('div');
+    meaningResult.className='dictation-meaning-result';
+    meaningResult.hidden=true;
+    const translationBox=document.createElement('div');
+    translationBox.className='dictation-arabic-translation';
+    translationBox.hidden=true;
+    const translationText=document.createElement('p');
+    translationText.dir='rtl';translationText.lang='ar';
+    translationText.textContent=String(turn.arabicTranslation||'الترجمة المرجعية غير متاحة لهذه الفقرة.');
+    translationBox.appendChild(translationText);
+    dictationMeaningSection.append(meaningTitle,meaningHint,dictationMeaningTextarea,meaningActions,meaningResult,translationBox);
 
     const dictationEnglishSection=document.createElement('section');
     dictationEnglishSection.className='dictation-task dictation-english-task';
     const englishTitle=document.createElement('h4');
-    englishTitle.textContent='2. اكتب ما سمعته بالإنجليزية';
+    englishTitle.textContent='2 · كتابة ما سمعته بالإنجليزية';
     const englishHint=document.createElement('p');
-    englishHint.textContent='اكتب ما تسمعه بالإنجليزية.';
+    englishHint.textContent='اكتب الكلمات كما سمعتها؛ تُقبل الاختصارات والصيغ المكافئة.';
     const dictationTextarea=document.createElement('textarea');
     dictationTextarea.className='dictation-input';
     dictationTextarea.rows=4;
@@ -510,99 +543,83 @@ async function start(){
     dictationTextarea.lang='en';
     dictationTextarea.spellcheck=false;
     dictationTextarea.autocapitalize='off';
-    dictationTextarea.placeholder='Type the English words you hear here…';
-    dictationEnglishSection.append(englishTitle,englishHint,dictationTextarea);
-
-    const dictationProgress=document.createElement('div');
-    dictationProgress.className='dictation-progress';
-    const dictationProgressLabel=document.createElement('span');
-    dictationProgressLabel.className='dictation-progress-label';
-    dictationProgressLabel.textContent='اسحب المؤشر للانتقال داخل الفقرة.';
-    const dictationSeek=document.createElement('input');
-    dictationSeek.type='range';
-    dictationSeek.className='dictation-seek';
-    dictationSeek.min='0';
-    dictationSeek.max='1000';
-    dictationSeek.step='1';
-    dictationSeek.value='0';
-    dictationSeek.dir='ltr';
-    dictationSeek.disabled=!hasAudio;
-    dictationSeek.setAttribute('aria-label','حرّك موضع الاستماع داخل الفقرة');
-    dictationProgress.append(dictationProgressLabel,dictationSeek);
-    const dictationActions=document.createElement('div');
-    dictationActions.className='dictation-actions';
-    const dictationSubmit=document.createElement('button');
-    dictationSubmit.type='button';
-    dictationSubmit.className='dictation-submit';
-    dictationSubmit.textContent='انظر نتيجتك الآن';
-    const dictationClear=document.createElement('button');
-    dictationClear.type='button';
-    dictationClear.className='dictation-clear';
-    dictationClear.textContent='مسح الإجابة';
+    dictationTextarea.placeholder='Type what you hear…';
+    const englishActions=document.createElement('div');
+    englishActions.className='dictation-actions dictation-english-actions';
+    const englishSubmit=document.createElement('button');
+    englishSubmit.type='button';
+    englishSubmit.className='dictation-submit';
+    englishSubmit.textContent='انظر نتيجة الاستماع';
+    const englishClear=document.createElement('button');
+    englishClear.type='button';
+    englishClear.className='dictation-clear';
+    englishClear.textContent='مسح الإجابة';
     const dictationSave=document.createElement('button');
     dictationSave.type='button';
     dictationSave.className='dictation-save';
-    dictationSave.textContent='حفظ نتيجتك كما هي';
+    dictationSave.textContent='حفظ المرحلة';
     dictationSave.disabled=true;
+    englishActions.append(englishSubmit,englishClear,dictationSave,dictationListen);
+    const englishResult=document.createElement('div');
+    englishResult.className='dictation-result';
+    englishResult.hidden=true;
+    dictationEnglishSection.append(englishTitle,englishHint,dictationTextarea,englishActions,englishResult);
+
     const dictationClose=document.createElement('button');
     dictationClose.type='button';
     dictationClose.className='dictation-close';
     dictationClose.textContent='إخفاء الاختبار وإظهار النص';
     dictationClose.hidden=true;
-    dictationActions.append(dictationSubmit,dictationClear,dictationSave,dictationListen);
-
-    const dictationResult=document.createElement('div');
-    dictationResult.className='dictation-result';
-    dictationResult.hidden=true;
-    dictationPanel.append(dictationHead,dictationHint,dictationMeaningSection,dictationEnglishSection,dictationProgress,dictationActions,dictationResult);
-    // Replace the paragraph text at its own position inside the same lesson card.
+    dictationPanel.append(dictationHead,dictationHint,dictationMeaningSection,dictationEnglishSection);
     card.append(dictationPanel,dictationToggle);
-    dictationCards[turnIndex]={card:card,words:words,panel:dictationPanel,toggle:dictationToggle,
+    dictationCards[turnIndex]={
+      card:card,words:words,panel:dictationPanel,toggle:dictationToggle,
       readingToggle:readingToggle,replay:null,repeatButton:null,listen:dictationListen,
-      textarea:dictationTextarea,meaningTextarea:dictationMeaningTextarea,seek:dictationSeek,seekLabel:dictationProgressLabel,
-      result:dictationResult,submit:dictationSubmit,clear:dictationClear,save:dictationSave,close:dictationClose,
-      lastComparison:null,lastMeaningResult:null,savedSnapshotId:null};
+      textarea:dictationTextarea,meaningTextarea:dictationMeaningTextarea,
+      meaningSubmit:meaningSubmit,meaningClear:meaningClear,translationButton:translationButton,
+      meaningResult:meaningResult,translationBox:translationBox,
+      englishSubmit:englishSubmit,englishClear:englishClear,englishResult:englishResult,
+      result:englishResult,save:dictationSave,close:dictationClose,
+      lastComparison:null,lastMeaningResult:null,savedSnapshotId:null
+    };
     dictationToggle.addEventListener('click',function(){toggleDictation(turnIndex);});
     dictationClose.addEventListener('click',function(){toggleDictation(turnIndex,false);});
     dictationListen.addEventListener('click',function(){listenToDictationTurn(turnIndex);});
-    dictationSubmit.addEventListener('click',function(){renderDictationResult(turnIndex);});
-    function invalidateDictationResult(){
-      dictationResult.hidden=true;
-      dictationCards[turnIndex].lastComparison=null;
-      dictationCards[turnIndex].lastMeaningResult=null;
+    meaningSubmit.addEventListener('click',function(){startMeaningAssessment(turnIndex);});
+    englishSubmit.addEventListener('click',function(){renderEnglishResult(turnIndex);});
+    function updateSaveState(){
       dictationCards[turnIndex].savedSnapshotId=null;
-      dictationSave.disabled=true;
-      dictationSave.textContent='حفظ نتيجتك كما هي';
+      dictationSave.disabled=!dictationCards[turnIndex].lastComparison&&!dictationCards[turnIndex].lastMeaningResult;
+      dictationSave.textContent='حفظ المرحلة';
     }
-    dictationSave.addEventListener('click',function(){saveDictationSnapshot(turnIndex);});
-    dictationClear.addEventListener('click',function(){
-      dictationMeaningTextarea.value='';
-      dictationTextarea.value='';
-      dictationResult.hidden=true;
-      dictationCards[turnIndex].lastComparison=null;
+    function invalidateMeaningResult(){
+      dictationCards[turnIndex].meaningResult.hidden=true;
+      dictationCards[turnIndex].meaningRequestId=(dictationCards[turnIndex].meaningRequestId||0)+1;
       dictationCards[turnIndex].lastMeaningResult=null;
-      dictationCards[turnIndex].savedSnapshotId=null;
-      dictationSave.disabled=true;
-      dictationSave.textContent='حفظ نتيجتك كما هي';
-      dictationSeek.value='0';
-      dictationProgressLabel.textContent='اسحب المؤشر للانتقال داخل الفقرة.';
+      translationBox.hidden=true;
+      translationButton.textContent='اعرض الترجمة الصحيحة';
+      updateSaveState();
+    }
+    function invalidateEnglishResult(){
+      englishResult.hidden=true;
+      dictationCards[turnIndex].lastComparison=null;
+      updateSaveState();
+    }
+    meaningClear.addEventListener('click',function(){
+      dictationMeaningTextarea.value='';
+      invalidateMeaningResult();
     });
-    dictationTextarea.addEventListener('input',invalidateDictationResult);
-    dictationMeaningTextarea.addEventListener('input',invalidateDictationResult);
-    dictationSeek.addEventListener('pointerdown',function(){scrubbingTurnIndex=turnIndex;});
-    dictationSeek.addEventListener('pointerup',function(){scrubbingTurnIndex=null;});
-    dictationSeek.addEventListener('pointercancel',function(){scrubbingTurnIndex=null;});
-    dictationSeek.addEventListener('input',function(){
-      if(!hasAudio)return;
-      const ratio=Math.max(0,Math.min(1,Number(dictationSeek.value)/1000));
-      const target=getTurnStart(turnIndex)+getTurnDuration(turnIndex)*ratio;
-      expectedInternalSeek=null;
-      audio.currentTime=target;
-      lastScrubbedTurnIndex=turnIndex;
-      lastScrubbedTime=target;
-      dictationProgressLabel.textContent='موضع الاستماع: '+Math.round(ratio*100)+'% · يمكنك متابعة السماع من هنا.';
-      markAt(target);
+    englishClear.addEventListener('click',function(){
+      dictationTextarea.value='';
+      invalidateEnglishResult();
     });
+    translationButton.addEventListener('click',function(){
+      translationBox.hidden=!translationBox.hidden;
+      translationButton.textContent=translationBox.hidden?'اعرض الترجمة الصحيحة':'إخفاء الترجمة';
+    });
+    dictationSave.addEventListener('click',function(){saveDictationSnapshot(turnIndex);});
+    dictationTextarea.addEventListener('input',invalidateEnglishResult);
+    dictationMeaningTextarea.addEventListener('input',invalidateMeaningResult);
 
     const replay = document.createElement('button');
     replay.className = 'replay';
@@ -687,6 +704,58 @@ async function start(){
     }
     return L.turns.length-1;
   }
+
+  function formatAudioTime(seconds){
+    const safe=Math.max(0,Math.floor(Number(seconds)||0));
+    const minutes=Math.floor(safe/60),rest=safe%60;
+    return String(minutes).padStart(2,'0')+':'+String(rest).padStart(2,'0');
+  }
+  function updateFloatingAudio(time){
+    const dock=$('floating-audio-dock'),seek=$('floating-audio-seek'),label=$('floating-audio-time');
+    if(!dock||!seek||!hasAudio)return;
+    const duration=Number(audio.duration)||0,current=Math.max(0,Number(time)||0);
+    if(duration>0){
+      if(!floatingScrubbing)seek.value=String(Math.round(Math.max(0,Math.min(1,current/duration))*1000));
+      seek.disabled=false;
+    }
+    if(label)label.textContent=formatAudioTime(current)+' / '+formatAudioTime(duration);
+  }
+  const floatingDock=$('floating-audio-dock');
+  const floatingSeek=$('floating-audio-seek');
+  const floatingRepeat=$('floating-repeat');
+  if(floatingDock){floatingDock.hidden=!hasAudio;document.body.classList.toggle('has-floating-audio-dock',hasAudio);}
+  if(floatingSeek){
+    floatingSeek.disabled=!hasAudio;
+    floatingSeek.addEventListener('pointerdown',function(){floatingScrubbing=true;});
+    floatingSeek.addEventListener('pointerup',function(){floatingScrubbing=false;});
+    floatingSeek.addEventListener('pointercancel',function(){floatingScrubbing=false;});
+    floatingSeek.addEventListener('change',function(){floatingScrubbing=false;});
+    floatingSeek.addEventListener('input',function(){
+      if(!hasAudio||!Number.isFinite(Number(audio.duration))||Number(audio.duration)<=0)return;
+      const ratio=Math.max(0,Math.min(1,Number(floatingSeek.value)/1000));
+      const target=Number(audio.duration)*ratio;
+      const targetTurn=turnAt(target);
+      if(repeatTurnIndex!==null&&repeatTurnIndex!==targetTurn)setRepeatTurn(null);
+      lastScrubbedTurnIndex=targetTurn;
+      lastScrubbedTime=target;
+      expectedInternalSeek=null;
+      audio.currentTime=target;
+      markAt(target);
+      updateFloatingAudio(target);
+    });
+  }
+  if(floatingRepeat){
+    floatingRepeat.addEventListener('click',function(){
+      if(!hasAudio)return;
+      const activeTurn=turnAt(Number(audio.currentTime)||0);
+      if(repeatTurnIndex!==null){setRepeatTurn(null);setStatus('أُوقف التكرار المستمر.');return;}
+      if(!isTurnReadingEnabled(activeTurn)){setStatus('القراءة الصوتية متوقفة لهذه الفقرة. فعّلها أولاً.');return;}
+      setRepeatTurn(activeTurn);
+      beginAudioRepeat(activeTurn,true);
+    });
+  }
+  audio.addEventListener('timeupdate',function(){updateFloatingAudio(audio.currentTime);});
+  audio.addEventListener('durationchange',function(){updateFloatingAudio(audio.currentTime);});
   function wordTime(turnIndex,wordIndex){
     const weights=wordTimingWeights[turnIndex]||[];
     const total=weights.reduce(function(sum,value){return sum+value;},0)||1;
@@ -705,14 +774,7 @@ async function start(){
       passed+=weights[i]/total;
       if(fraction<=passed){wordIndex=i;break;}
     }
-    const dictationEntry=dictationCards[turnIndex];
-    if(dictationEntry&&!dictationEntry.panel.hidden&&dictationEntry.seek){
-      const turnFraction=Math.max(0,Math.min(1,(time-getTurnStart(turnIndex))/duration));
-      if(scrubbingTurnIndex!==turnIndex)dictationEntry.seek.value=String(Math.round(turnFraction*1000));
-      if(dictationEntry.seekLabel&&scrubbingTurnIndex!==turnIndex){
-        dictationEntry.seekLabel.textContent='موضع الاستماع: '+Math.round(turnFraction*100)+'% · اسحب المؤشر للانتقال داخل الفقرة.';
-      }
-    }
+    updateFloatingAudio(time);
     const key = turnIndex + ':' + wordIndex;
     if (key === lastMark) return;
     lastMark = key;
@@ -906,10 +968,10 @@ async function start(){
   function syncDictationButtons(){
     dictationCards.forEach(function(entry,index){
       if(!entry||!entry.listen)return;
-      const active=dictationTurnIndex===index&&repeatTurnIndex===index;
-      entry.listen.textContent=active?'⏹ إيقاف التكرار':'⟳ تكرار مستمر';
+      const active=dictationTurnIndex===index&&playing;
+      entry.listen.textContent=active?'⏸ إيقاف الاستماع':'▶ استمع إلى الفقرة';
       entry.listen.setAttribute('aria-pressed',String(active));
-      entry.listen.title=active?'إيقاف التكرار المستمر لهذه الفقرة':'تشغيل الفقرة باستمرار حتى إيقافه يدوياً';
+      entry.listen.title=active?'إيقاف الاستماع إلى هذه الفقرة':'تشغيل هذه الفقرة مرة واحدة';
     });
   }
 
@@ -962,16 +1024,22 @@ async function start(){
 
   function listenToDictationTurn(index){
     const entry=dictationCards[index];if(!entry)return;
-    if(!isTurnReadingEnabled(index)){setStatus('القراءة الصوتية متوقفة لهذه الفقرة. أعد تفعيلها قبل اختبار الاستماع.');return;}
-    if(repeatTurnIndex===index){
-      setRepeatTurn(null);if(hasAudio&&playing)audio.pause();
-      setStatus('أُوقف التكرار المستمر. إجابتك المكتوبة لم تُمسح.');return;
+    if(!isTurnReadingEnabled(index)){setStatus('القراءة الصوتية متوقفة لهذه الفقرة. فعّلها أولاً.');return;}
+    if(hasAudio){
+      if(playing&&dictationTurnIndex===index){audio.pause();return;}
+      if(repeatTurnIndex!==null)setRepeatTurn(null);
+      dictationTurnIndex=index;paragraphStopIndex=index;completedParagraph=null;
+      playAudio();
+      return;
     }
-    if(repeatTurnIndex!==null)setRepeatTurn(null);
-    dictationTurnIndex=index;paragraphStopIndex=index;completedParagraph=null;
-    setRepeatTurn(index);
-    if(hasAudio)beginAudioRepeat(index,true);else speakRepeatTurn(index);
-    syncDictationButtons();
+    if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){
+      setStatus('ميزة النطق غير متاحة على هذا المتصفح.');return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance=new SpeechSynthesisUtterance(String(L.turns[index].text||''));
+    utterance.lang='en-US';utterance.rate=0.9;
+    utterance.onend=function(){setStatus('انتهى الاستماع إلى الفقرة.');};
+    window.speechSynthesis.speak(utterance);
   }
 
   function appendDiffLine(parent,label,parts){
@@ -996,9 +1064,7 @@ async function start(){
 
   function normalizeMeaningText(value){
     let text=String(value||'');
-    if(typeof text.normalize==='function'){
-      try{text=text.normalize('NFKC');}catch(_){}
-    }
+    if(typeof text.normalize==='function'){try{text=text.normalize('NFKC');}catch(_){}}
     return text
       .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
       .replace(/[أإآٱ]/g,'ا')
@@ -1014,293 +1080,454 @@ async function start(){
   }
 
   function normalizeMeaningToken(token){
-    let value=String(token||'');
-    if(value.indexOf('بال')===0&&value.length>4)value=value.slice(2);
-    else if(value.indexOf('لل')===0&&value.length>4)value=value.slice(2);
-    if(value.indexOf('ال')===0&&value.length>3)value=value.slice(2);
+    let value=normalizeMeaningText(token);
+    const prefixes=['وال','بال','كال','فال','لل','ال','و','ف','ب','ك','ل'];
+    for(const prefix of prefixes){
+      if(value.indexOf(prefix)===0&&value.length-prefix.length>=3){value=value.slice(prefix.length);break;}
+    }
+    const suffixes=['كما','هما','هم','هن','كم','كن','نا','ها','ه','ية','ات','ون','ين','ان','ة','ي'];
+    for(const suffix of suffixes){
+      if(value.length-suffix.length>=3&&value.endsWith(suffix)){value=value.slice(0,-suffix.length);break;}
+    }
     return value;
   }
 
-  function meaningPhraseCovered(studentText, variants){
-    const studentTokens=normalizeMeaningText(studentText).split(' ').filter(Boolean);
-    for(const variant of variants){
-      const variantTokens=normalizeMeaningText(variant).split(' ').filter(Boolean).map(normalizeMeaningToken);
-      if(!variantTokens.length||variantTokens.length>studentTokens.length)continue;
-      for(let start=0;start<studentTokens.length;start++){
-        if(normalizeMeaningToken(studentTokens[start])!==variantTokens[0])continue;
-        let cursor=start+1,matched=true;
-        for(let offset=1;offset<variantTokens.length;offset++){
-          let found=-1;
-          const limit=Math.min(studentTokens.length-1,cursor+2);
-          for(let index=cursor;index<=limit;index++){
-            if(normalizeMeaningToken(studentTokens[index])===variantTokens[offset]){
-              found=index;
-              break;
-            }
-          }
-          if(found<0){matched=false;break;}
-          cursor=found+1;
-        }
-        if(!matched)continue;
-        const preceding=studentTokens.slice(Math.max(0,start-4),start);
-        const negationIndex=Math.max(preceding.lastIndexOf('لا'),preceding.lastIndexOf('ولا'));
-        const hasDirectNegation=preceding.some(token=>['ليس','ليست','لم','لن','بدون','دون','وليس','وليست','ولم','ولن'].includes(token));
-        const hasNegatedLa=negationIndex>=0&&preceding[negationIndex+1]!=='يزال'&&preceding[negationIndex+1]!=='زال';
-        if(hasDirectNegation||hasNegatedLa)continue;
-        return true;
+  function meaningWordDistance(a,b){
+    if(a===b)return 0;
+    if(!a||!b)return 99;
+    const rows=a.length+1,cols=b.length+1;
+    const dp=Array.from({length:rows},function(){return new Array(cols).fill(0);});
+    for(let i=0;i<rows;i++)dp[i][0]=i;
+    for(let j=0;j<cols;j++)dp[0][j]=j;
+    for(let i=1;i<rows;i++)for(let j=1;j<cols;j++){
+      const cost=a[i-1]===b[j-1]?0:1;
+      dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+cost);
+    }
+    return dp[a.length][b.length];
+  }
+
+  function meaningTokens(value){
+    const text=String(value||'');
+    const sentences=text.split(/[\n.!?؟,،;؛]+|\b(?:لكن|ولكن|بل)\b/);
+    const out=[];
+    sentences.forEach(function(sentence,sentenceIndex){
+      const normalized=normalizeMeaningText(sentence);
+      const rx=/[\u0600-\u06FFa-zA-Z0-9]+/g;
+      let match;
+      while((match=rx.exec(normalized))!==null){
+        out.push({text:match[0],stem:normalizeMeaningToken(match[0]),sentence:sentenceIndex});
       }
+    });
+    return out;
+  }
+
+  function meaningIsNegation(tokens,index){
+    const token=tokens[index],word=token?token.text:'';
+    if(!['لا','ليس','ليست','لم','لن','ما','غير','دون','بدون','ولا','وليس','وليست','ولم','ولن','ماعاد','لميعد'].includes(word))return false;
+    const next=tokens[index+1]?tokens[index+1].text:'';
+    if((word==='لا'||word==='ما')&&['يزال','تزال','زال','زالت','زلت','زلنا','زلتم','زلن','يزالون','تزالان'].includes(next))return false;
+    return true;
+  }
+  function meaningHasNegation(studentTokens,first,last,targetTokens){
+    for(let i=0;i<targetTokens.length;i++){
+      if(meaningIsNegation(targetTokens,i))return false;
+    }
+    if(first<0||last<first)return false;
+    const start=Math.max(0,first-8);
+    const end=Math.min(studentTokens.length-1,Math.max(last,first)+5);
+    const clause=studentTokens[first]?studentTokens[first].sentence:null;
+    for(let i=start;i<=end;i++){
+      if(clause!==null&&studentTokens[i].sentence!==clause)continue;
+      if(meaningIsNegation(studentTokens,i))return true;
     }
     return false;
   }
 
+  function evaluateMeaningVariant(studentTokens,variant){
+    const target=meaningTokens(variant);
+    if(!target.length||!studentTokens.length)return {coverage:0,evidence:'',first:-1,last:-1};
+    const targetTokens=target.map(function(token){return token.stem;});
+    const sentenceIds=Array.from(new Set(studentTokens.map(function(token){return token.sentence;})));
+    let best={coverage:0,evidence:'',first:-1,last:-1};
+    sentenceIds.forEach(function(sentenceId){
+      const sentenceTokens=studentTokens.filter(function(token){return token.sentence===sentenceId;});
+      const offset=studentTokens.findIndex(function(token){return token.sentence===sentenceId;});
+      for(let start=0;start<sentenceTokens.length;start++){
+        let cursor=start,matched=0,first=-1,last=-1;
+        for(let t=0;t<targetTokens.length;t++){
+          let found=-1;
+          const limit=Math.min(sentenceTokens.length-1,cursor+3);
+          for(let k=cursor;k<=limit;k++){
+            const left=sentenceTokens[k].stem,right=targetTokens[t];
+            const distance=meaningWordDistance(left,right);
+            if(left===right||(Math.min(left.length,right.length)>=5&&distance===1)){found=k;break;}
+          }
+          if(found>=0){
+            if(first<0)first=found;
+            last=found;
+            matched++;
+            cursor=found+1;
+          }
+        }
+        let coverage=matched/targetTokens.length;
+        if(meaningHasNegation(studentTokens,offset+first,offset+last,target))coverage=0;
+        const evidence=first>=0&&last>=first?sentenceTokens.slice(first,last+1).map(function(token){return token.text;}).join(' '):'';
+        if(coverage>best.coverage)best={coverage:coverage,evidence:evidence,first:offset+first,last:offset+last};
+      }
+    });
+    return best;
+  }
+
   function evaluateArabicMeaning(answer,turn){
     const source=Array.isArray(turn.meaningRubric)?turn.meaningRubric:[];
-    const normalized=normalizeMeaningText(answer);
+    const student=meaningTokens(answer);
     const totalWeight=source.reduce(function(sum,item){return sum+Math.max(0,Number(item.weight)||0);},0);
-    if(!normalized||!source.length||!totalWeight){
-      return {score:null,matched:[],missing:source.map(item=>String(item.label||'')).filter(Boolean),hasAnswer:!!normalized};
+    if(!student.length||!source.length||!totalWeight){
+      return {score:null,matched:[],partial:[],missing:source.map(function(item){return String(item.label||'');}).filter(Boolean),details:[],hasAnswer:!!student.length};
     }
     let earned=0;
-    const matched=[],missing=[];
-    source.forEach(function(item){
-      const variants=Array.isArray(item.variants)?item.variants:[];
-      if(meaningPhraseCovered(normalized,variants)){
-        earned+=Math.max(0,Number(item.weight)||0);
-        if(item.label)matched.push(String(item.label));
-      }else if(item.label){
-        missing.push(String(item.label));
+    const matched=[],partial=[],missing=[],details=[];
+    source.forEach(function(item,index){
+      const rawFull=Array.isArray(item.fullVariants)&&item.fullVariants.length?item.fullVariants:
+        (Array.isArray(item.variants)?item.variants:[]);
+      const rawPartial=Array.isArray(item.partialVariants)?item.partialVariants:[];
+      const fullVariants=rawFull.filter(function(value){return String(value||'').trim();});
+      const partialVariants=rawPartial.filter(function(value){return String(value||'').trim();});
+      let bestFull={coverage:0,evidence:''};
+      fullVariants.forEach(function(variant){
+        const candidate=evaluateMeaningVariant(student,variant);
+        if(candidate.coverage>bestFull.coverage)bestFull=candidate;
+      });
+      let bestPartial={coverage:0,evidence:''};
+      partialVariants.forEach(function(variant){
+        const candidate=evaluateMeaningVariant(student,variant);
+        if(candidate.coverage>bestPartial.coverage)bestPartial=candidate;
+      });
+      const weight=Math.max(0,Number(item.weight)||0);
+      let ratio=0,basis='missing',evidence='';
+      if(bestFull.coverage>=0.85){
+        ratio=1;basis='full';evidence=bestFull.evidence;
+      }else{
+        const fullPartial=bestFull.coverage>=0.45?bestFull.coverage*0.25:0;
+        const partialMatch=bestPartial.coverage>=0.5?bestPartial.coverage*0.18:0;
+        if(fullPartial>=partialMatch&&fullPartial>0){
+          ratio=fullPartial;basis='partial';evidence=bestFull.evidence;
+        }else if(partialMatch>0){
+          ratio=partialMatch;basis='partial';evidence=bestPartial.evidence;
+        }
       }
+      const points=weight*ratio;
+      earned+=points;
+      const detail={
+        label:String(item.label||('الفكرة '+(index+1))),
+        weight:weight,
+        coverage:Math.round(ratio*100),
+        earned:Math.round(points*10)/10,
+        status:basis,
+        evidence:evidence
+      };
+      details.push(detail);
+      if(basis==='full')matched.push(detail.label);
+      else if(basis==='partial')partial.push(detail.label);
+      else missing.push(detail.label);
     });
     return {
       score:Math.max(0,Math.min(100,Math.round(earned/totalWeight*100))),
-      matched:matched,
-      missing:missing,
-      hasAnswer:true,
-      earnedWeight:earned,
-      totalWeight:totalWeight
+      matched:matched,partial:partial,missing:missing,details:details,hasAnswer:true,
+      earnedWeight:earned,totalWeight:totalWeight
     };
   }
 
-  function appendMeaningItems(parent,title,items,className,emptyText){
+    function appendMeaningItems(parent,title,items,className,emptyText){
     const group=document.createElement('div');
     group.className='dictation-meaning-list '+className;
-    const heading=document.createElement('h5');
-    heading.textContent=title;
+    const heading=document.createElement('h5');heading.textContent=title;
     const list=document.createElement('ul');
     (items||[]).forEach(function(value){
-      const li=document.createElement('li');
-      li.textContent=value;
-      list.appendChild(li);
+      const li=document.createElement('li');li.textContent=value;list.appendChild(li);
     });
-    if(!items||!items.length){
-      const li=document.createElement('li');
-      li.textContent=emptyText;
-      list.appendChild(li);
-    }
-    group.append(heading,list);
+    if(!items||!items.length){const li=document.createElement('li');li.textContent=emptyText;list.appendChild(li);}
+    group.append(heading,list);parent.appendChild(group);
+  }
+
+  function appendMeaningEvidence(parent,title,items,className){
+    if(!items||!items.length)return;
+    const group=document.createElement('section');group.className='dictation-meaning-evidence '+className;
+    const heading=document.createElement('h5');heading.textContent=title;group.appendChild(heading);
+    items.forEach(function(detail){
+      const row=document.createElement('div');row.className='meaning-evidence-row';
+      const label=document.createElement('strong');label.textContent=detail.label+' · '+detail.coverage+'%';
+      row.appendChild(label);
+      if(detail.evidence){
+        const quote=document.createElement('blockquote');quote.textContent='«'+detail.evidence+'»';row.appendChild(quote);
+      }
+      group.appendChild(row);
+    });
     parent.appendChild(group);
   }
 
-  function renderDictationResult(index){
-    const entry=dictationCards[index];
-    if(!entry)return;
-    const core=window.AyshanDictationCore;
-    if(!core||typeof core.compare!=='function'){
-      setStatus('تعذر تحميل أداة تصحيح اختبار الاستماع. حدّث الصفحة ثم حاول مجدداً.');
+  function updateDictationAttempt(index){
+    const entry=dictationCards[index];if(!entry)return;
+    const attemptId=entry.attemptRecordId||(entry.attemptRecordId='dictation-'+Date.now()+'-'+Math.random().toString(36).slice(2,7));
+    updateLessonRecord(function(record){
+      if(!Array.isArray(record.dictationAttempts))record.dictationAttempts=[];
+      let attempt=record.dictationAttempts.find(function(item){return item.id===attemptId;});
+      if(!attempt){
+        attempt={id:attemptId,turnIndex:index,createdAt:Date.now()};
+        record.dictationAttempts.push(attempt);
+      }
+      attempt.turnIndex=index;
+      attempt.score=entry.lastComparison?entry.lastComparison.score:null;
+      attempt.meaningScore=entry.lastMeaningResult?entry.lastMeaningResult.score:null;
+      attempt.counts=entry.lastComparison?entry.lastComparison.counts:null;
+      attempt.typedText=entry.textarea.value;
+      attempt.arabicExplanation=entry.meaningTextarea.value;
+      attempt.updatedAt=Date.now();
+      record.dictationAttempts=record.dictationAttempts.slice(-30);
+    });
+  }
+
+  function setMeaningStatus(entry,message,kind){
+    if(!entry||!entry.meaningResult)return;
+    let node=entry.meaningResult.querySelector('.dictation-ai-status');
+    if(!node){node=document.createElement('p');node.className='dictation-ai-status';entry.meaningResult.appendChild(node);}
+    node.textContent=message;
+    node.dataset.kind=kind||'info';
+  }
+
+  function mapAiMeaningResult(data){
+    const criteria=Array.isArray(data.criteria)?data.criteria:[];
+    const details=criteria.map(function(item){
+      return {
+        label:String(item.label||''),
+        weight:Number(item.weight)||0,
+        coverage:Number(item.coverage)||0,
+        earned:Number(item.earned)||0,
+        status:String(item.status||'missing'),
+        evidence:String(item.evidence||''),
+        feedback:String(item.feedback||'')
+      };
+    });
+    return {
+      method:'ai_semantic',
+      score:Math.max(0,Math.min(100,Number(data.score)||0)),
+      matched:details.filter(function(item){return item.status==='full';}).map(function(item){return item.label;}),
+      partial:details.filter(function(item){return item.status==='partial';}).map(function(item){return item.label;}),
+      missing:details.filter(function(item){return item.status==='missing'||item.status==='contradicted';}).map(function(item){return item.label;}),
+      details:details,
+      feedback:String(data.feedback||''),
+      hasAnswer:true
+    };
+  }
+
+  async function startMeaningAssessment(index){
+    const entry=dictationCards[index];if(!entry)return;
+    const answer=String(entry.meaningTextarea.value||'').trim();
+    if(!answer){setStatus('اكتب شرحك بالعربية أولاً.');entry.meaningTextarea.focus();return;}
+    const requestId=(entry.meaningRequestId||0)+1;
+    entry.meaningRequestId=requestId;
+    renderMeaningResult(index,evaluateArabicMeaning(answer,L.turns[index]));
+    const client=window.AyshanSupabase;
+    if(!client||!client.auth||!client.functions){
+      setMeaningStatus(entry,'التقييم الأساسي جاهز. يتطلب التحليل الدلالي الإضافي تسجيل الدخول إلى الحساب.','info');
       return;
     }
+    try{
+      const sessionResult=await client.auth.getSession();
+      if(entry.meaningRequestId!==requestId)return;
+      const session=sessionResult&&sessionResult.data?sessionResult.data.session:null;
+      if(!session){
+        setMeaningStatus(entry,'التقييم الأساسي جاهز. سجّل الدخول لتفعيل التحليل الدلالي المتقدم.','info');
+        return;
+      }
+      setMeaningStatus(entry,'جارٍ تحليل المعنى والسياق والمرادفات والنفي…','loading');
+      const turn=L.turns[index];
+      const criteria=(Array.isArray(turn.meaningRubric)?turn.meaningRubric:[]).map(function(item,criterionIndex){
+        return {
+          id:'c'+criterionIndex,
+          label:String(item.label||''),
+          weight:Number(item.weight)||0,
+          fullVariants:Array.isArray(item.fullVariants)&&item.fullVariants.length?item.fullVariants:(Array.isArray(item.variants)?item.variants:[]),
+          partialVariants:Array.isArray(item.partialVariants)?item.partialVariants:[]
+        };
+      });
+      const response=await client.functions.invoke('arabic-meaning-grader',{
+        body:{
+          answer:answer,
+          referenceArabic:String(turn.arabicTranslation||''),
+          referenceEnglish:String(turn.text||''),
+          criteria:criteria
+        }
+      });
+      if(entry.meaningRequestId!==requestId)return;
+      if(response.error||!response.data||response.data.error){
+        let code=response.data&&response.data.error?response.data.error:'';
+        if(!code&&response.error&&response.error.context&&typeof response.error.context.clone==='function'){
+          try{
+            const errorBody=await response.error.context.clone().json();
+            code=errorBody&&errorBody.error?errorBody.error:'';
+          }catch(_){}
+        }
+        const message=code==='AI_NOT_CONFIGURED'
+          ?'التقييم المحلي جاهز. فعّل التحليل الذكي بإضافة مفتاح Cloudflare مرة واحدة إلى أسرار Supabase.'
+          :code==='RATE_LIMITED'
+            ?'وصلت إلى حد طلبات التحليل في الدقيقة. يمكنك استخدام النتيجة الأساسية والمحاولة لاحقاً.'
+            :code==='AI_PROVIDER_ERROR'
+              ?'تعذر الوصول إلى نموذج Cloudflare. تحقق من صلاحية Workers AI Read ومن الحصة المجانية.'
+              :'تعذر تشغيل التحليل الذكي الآن؛ احتفظنا بالنتيجة الأساسية ولم نفقد إجابتك.';
+        setMeaningStatus(entry,message,'warning');
+        return;
+      }
+      if(response.data.method!=='ai_semantic'||!Array.isArray(response.data.criteria)){
+        setMeaningStatus(entry,'وصل رد غير مكتمل من خدمة التقييم؛ بقيت النتيجة الأساسية كما هي.','warning');
+        return;
+      }
+      const enhanced=mapAiMeaningResult(response.data);
+      renderMeaningResult(index,enhanced);
+      setStatus('اكتمل التحليل الدلالي المتقدم لإجابتك العربية.');
+    }catch(_){
+      if(entry.meaningRequestId===requestId){
+        setMeaningStatus(entry,'تعذر الاتصال بخدمة التقييم المتقدم. النتيجة الأساسية محفوظة.','warning');
+      }
+    }
+  }
+
+  function renderMeaningResult(index,suppliedResult){
+    const entry=dictationCards[index];if(!entry)return;
+    const answer=String(entry.meaningTextarea.value||'').trim();
+    if(!answer){setStatus('اكتب شرحك بالعربية أولاً.');entry.meaningTextarea.focus();return;}
+    const turn=L.turns[index],result=suppliedResult||evaluateArabicMeaning(answer,turn);
+    entry.lastMeaningResult=result;entry.savedSnapshotId=null;
+    entry.save.disabled=false;entry.save.textContent='حفظ المرحلة';
+    const root=entry.meaningResult;root.replaceChildren();root.hidden=false;
+    const top=document.createElement('div');top.className='dictation-meaning-top';
+    const score=document.createElement('div');score.className='dictation-meaning-score';score.textContent=String(result.score)+'%';
+    const intro=document.createElement('div');intro.className='dictation-meaning-intro';
+    const summary=document.createElement('strong');
+    summary.textContent=result.method==='ai_semantic'
+      ?(result.score>=90?'التحليل الدلالي: فهم ممتاز':result.score>=75?'التحليل الدلالي: فهم جيد جداً':result.score>=50?'التحليل الدلالي: فهم جزئي':'التحليل الدلالي: تحتاج الإجابة إلى مراجعة')
+      :(result.score>=90?'فهمت معظم الأفكار الأساسية':result.score>=75?'فهم جيد مع نقاط قليلة للمراجعة':result.score>=50?'فهم جزئي؛ راجع الأفكار غير المكتملة':'تحتاج الإجابة إلى مراجعة الفكرة العامة');
+    const detail=document.createElement('p');
+    detail.textContent='الأفكار الكاملة: '+result.matched.length+' · الجزئية: '+result.partial.length+' · غير المرصودة: '+result.missing.length;
+    intro.append(summary,detail);top.append(score,intro);root.appendChild(top);
+    const track=document.createElement('div');track.className='dictation-meaning-track';
+    const fill=document.createElement('div');fill.className='dictation-meaning-fill';fill.style.width=result.score+'%';track.appendChild(fill);root.appendChild(track);
+    appendMeaningEvidence(root,'أفكار التقطتها بالكامل',result.details.filter(x=>x.coverage>=85),'is-matched');
+    appendMeaningEvidence(root,'أفكار التقطتها جزئياً',result.details.filter(x=>x.status==='partial'||(x.coverage>=35&&x.coverage<85)),'is-partial');
+    appendMeaningItems(root,'أفكار لم تظهر بوضوح',result.missing,'is-missing','لا توجد أفكار أساسية مفقودة في معيار هذه الفقرة.');
+    const note=document.createElement('p');note.className='dictation-meaning-note';
+    note.textContent=result.method==='ai_semantic'
+      ?'هذه نتيجة تحليل دلالي مدعوم بنموذج ذكاء اصطناعي، مع التحقق من الاقتباسات الواردة من إجابتك. راجع الأدلة قبل اعتمادها.'
+      :'الدرجة تميّز بين الصياغات الكاملة والأدلة الجزئية، وتفحص النفي والسياق. تبقى النتيجة آلية قابلة للمراجعة وليست حكماً معصوماً.';
+    root.appendChild(note);
+    if(result.feedback){
+      const aiFeedback=document.createElement('p');aiFeedback.className='dictation-ai-feedback';
+      aiFeedback.textContent=result.feedback;root.appendChild(aiFeedback);
+    }
+    updateDictationAttempt(index);
+    setStatus('ظهرت نتيجة فهم المعنى بالعربية. يمكنك مراجعة الترجمة الصحيحة بشكل مستقل.');
+  }
+
+  function appendOperationContext(parent,op){
+    const position=op.position||{};
+    const loc=document.createElement('div');loc.className='dictation-error-location';
+    const parts=[];
+    if(position.line)parts.push('السطر '+position.line);
+    if(position.sentence)parts.push('الجملة '+position.sentence);
+    if(position.wordPosition)parts.push('الكلمة '+position.wordPosition);
+    loc.textContent=parts.length?'الموضع: '+parts.join(' · '):'موضع الخطأ في النص';
+    parent.appendChild(loc);
+    if(position.referenceContext){
+      const ref=document.createElement('div');ref.className='dictation-error-context';
+      const label=document.createElement('small');label.textContent='السياق الصحيح';
+      const text=document.createElement('p');text.textContent=position.referenceContext;
+      ref.append(label,text);parent.appendChild(ref);
+    }
+    if(position.typedSentence){
+      const typed=document.createElement('div');typed.className='dictation-error-context is-typed';
+      const label=document.createElement('small');label.textContent='ما كتبته في هذه الجملة';
+      const text=document.createElement('p');text.textContent=position.typedSentence;
+      typed.append(label,text);parent.appendChild(typed);
+    }
+  }
+
+  function renderEnglishResult(index){
+    const entry=dictationCards[index];if(!entry)return;
+    const core=window.AyshanDictationCore;
+    if(!core||typeof core.compare!=='function'){setStatus('تعذر تحميل أداة تصحيح الاستماع. حدّث الصفحة ثم حاول مجدداً.');return;}
+    const answer=String(entry.textarea.value||'').trim();
+    if(!answer){setStatus('اكتب ما سمعته بالإنجليزية أولاً.');entry.textarea.focus();return;}
     if(repeatTurnIndex===index)setRepeatTurn(null);
     if(dictationTurnIndex===index&&playing)audio.pause();
-    const turn=L.turns[index];
-    const comparison=core.compare(String(turn.text||''),entry.textarea.value);
-    const meaningResult=evaluateArabicMeaning(entry.meaningTextarea.value,turn);
-    const counts=comparison.counts;
-    entry.lastComparison=comparison;
-    entry.lastMeaningResult=meaningResult;
-    entry.savedSnapshotId=null;
-    entry.save.disabled=false;
-    entry.save.textContent='حفظ نتيجتك كما هي';
-    entry.result.replaceChildren();
-    entry.result.hidden=false;
+    const turn=L.turns[index],comparison=core.compare(String(turn.text||''),answer),counts=comparison.counts;
+    entry.lastComparison=comparison;entry.savedSnapshotId=null;
+    entry.save.disabled=false;entry.save.textContent='حفظ المرحلة';
+    const root=entry.englishResult;root.replaceChildren();root.hidden=false;
 
-    const head=document.createElement('div');
-    head.className='dictation-result-head';
-    const score=document.createElement('div');
-    score.className='dictation-score';
-    score.textContent=String(comparison.score)+'%';
-    const intro=document.createElement('div');
-    intro.className='dictation-result-intro';
-    const title=document.createElement('strong');
-    title.textContent=comparison.perfect?'ممتاز! إجابة مطابقة للنص.':'نتيجة اختبار الاستماع والإملاء';
+    const head=document.createElement('div');head.className='dictation-result-head';
+    const score=document.createElement('div');score.className='dictation-score';score.textContent=String(comparison.score)+'%';
+    const intro=document.createElement('div');intro.className='dictation-result-intro';
+    const title=document.createElement('strong');title.textContent=comparison.perfect?'لا توجد أخطاء في الكتابة':'نتيجة الاستماع والكتابة';
     const details=document.createElement('p');
-    details.textContent='كتبت '+counts.typedWords+' كلمة من أصل '+counts.expectedWords+' كلمة في الفقرة. هذه النسبة تخص دقة الكتابة الإنجليزية فقط.';
-    intro.append(title,details);
-    head.append(score,intro);
-    entry.result.appendChild(head);
+    details.textContent='صحيح: '+counts.correct+' · تهجئة: '+counts.spelling+' · ناقص: '+counts.missing+' · زائد: '+counts.extra+' · اختصار غير مكتمل: '+counts.partial;
+    intro.append(title,details);head.append(score,intro);root.appendChild(head);
+    const bar=document.createElement('div');bar.className='dictation-score-track';
+    const fill=document.createElement('div');fill.className='dictation-score-fill';fill.style.width=comparison.score+'%';bar.appendChild(fill);root.appendChild(bar);
 
-    const bar=document.createElement('div');
-    bar.className='dictation-score-track';
-    const fill=document.createElement('div');
-    fill.className='dictation-score-fill';
-    fill.style.width=comparison.score+'%';
-    bar.appendChild(fill);
-    entry.result.appendChild(bar);
-
-    const stats=document.createElement('div');
-    stats.className='dictation-stats';
-    [['صحيح',counts.correct,'stat-correct'],['خطأ إملائي',counts.spelling,'stat-spelling'],
-     ['كلمة غير صحيحة',counts.wrong,'stat-wrong'],['كلمات ناقصة',counts.missing,'stat-missing'],
-     ['كلمات زائدة',counts.extra,'stat-extra']].forEach(function(item){
-      const chip=document.createElement('div');
-      chip.className='dictation-stat '+item[2];
-      const number=document.createElement('strong');
-      number.textContent=String(item[1]);
-      const label=document.createElement('span');
-      label.textContent=item[0];
-      chip.append(number,label);
-      stats.appendChild(chip);
-    });
-    entry.result.appendChild(stats);
-
-    const feedback=document.createElement('p');
-    feedback.className='dictation-feedback';
-    if(comparison.perfect)feedback.textContent='أحسنت. التقطت الكلمات وكتبتها كما وردت في التسجيل.';
-    else if(comparison.score>=85)feedback.textContent='نتيجة جيدة جداً. راجع المواضع المعلّمة لتحسين الدقة الإملائية والاستماع.';
-    else if(comparison.score>=65)feedback.textContent='أداء جيد كبداية. ركّز على الكلمات الناقصة والأصوات التي لم تلتقطها.';
-    else feedback.textContent='أعد الاستماع على أجزاء قصيرة، وانتبه إلى نهايات الكلمات وترتيبها.';
-    entry.result.appendChild(feedback);
-
-    const meaningBox=document.createElement('section');
-    meaningBox.className='dictation-meaning-result';
-    const meaningHeading=document.createElement('h4');
-    meaningHeading.textContent='تقييم فهمك للمعنى بالعربية';
-    const meaningTop=document.createElement('div');
-    meaningTop.className='dictation-meaning-top';
-    const meaningScore=document.createElement('div');
-    meaningScore.className='dictation-meaning-score';
-    meaningScore.textContent=meaningResult.score===null?'—':String(meaningResult.score)+'%';
-    const meaningIntro=document.createElement('div');
-    meaningIntro.className='dictation-meaning-intro';
-    const meaningSummary=document.createElement('strong');
-    meaningSummary.textContent=meaningResult.score===null
-      ?'اكتب شرحك بالعربية أولًا'
-      :meaningResult.score>=90?'استيعاب ممتاز للأفكار الأساسية'
-      :meaningResult.score>=75?'فهم جيد جدًا للفقرة'
-      :meaningResult.score>=50?'فهم جزئي للفكرة؛ راجع العناصر الناقصة'
-      :meaningResult.score>0?'التقطت بعض المعاني، وما زالت أفكار مهمة ناقصة'
-      :'لم يُرصد أي عنصر أساسي من معيار هذه الفقرة';
-    const meaningDetail=document.createElement('p');
-    meaningDetail.textContent=meaningResult.score===null
-      ?'لم تُكتب إجابة عربية يمكن تقييمها.'
-      :'تم رصد '+meaningResult.matched.length+' من '+(meaningResult.matched.length+meaningResult.missing.length)+' عناصر معنى. الدرجة موزونة بحسب أهمية كل عنصر.';
-    meaningIntro.append(meaningSummary,meaningDetail);
-    meaningTop.append(meaningScore,meaningIntro);
-    meaningBox.append(meaningHeading,meaningTop);
-    const meaningBar=document.createElement('div');
-    meaningBar.className='dictation-meaning-track';
-    const meaningFill=document.createElement('div');
-    meaningFill.className='dictation-meaning-fill';
-    meaningFill.style.width=(meaningResult.score===null?0:meaningResult.score)+'%';
-    meaningBar.appendChild(meaningFill);
-    meaningBox.appendChild(meaningBar);
-    const meaningNote=document.createElement('p');
-    meaningNote.className='dictation-meaning-note';
-    meaningNote.textContent='تُقيّم الدرجة فهم الأفكار، لا تطابق الكلمات. قد لا يتعرف المصحح على بعض الصياغات البديلة.';
-    meaningBox.appendChild(meaningNote);
-    appendMeaningItems(meaningBox,'أفكار التقطتها إجابتك',meaningResult.matched,'is-matched','لم تُرصد عناصر واضحة بعد.');
-    appendMeaningItems(meaningBox,'أفكار تحتاج إلى مراجعة',meaningResult.missing,'is-missing','التقطت جميع عناصر الفهم المحددة لهذه الفقرة.');
-    entry.result.appendChild(meaningBox);
-
-    const review=document.createElement('section');
-    review.className='dictation-review';
-    const reviewTitle=document.createElement('h4');
-    reviewTitle.textContent='إجابتك الإنجليزية مع العلامات';
-    const typedLine=document.createElement('p');
-    typedLine.className='dictation-typed-line';
-    comparison.operations.forEach(function(op){
-      if(!op.actual)return;
-      const span=document.createElement('span');
-      span.className='dictation-token '+({correct:'token-correct',spelling:'token-spelling',wrong:'token-wrong',extra:'token-extra'}[op.kind]||'');
-      span.textContent=op.actual;
-      typedLine.append(span,document.createTextNode(' '));
+    const review=document.createElement('section');review.className='dictation-review';
+    const reviewTitle=document.createElement('h4');reviewTitle.textContent='إجابتك مع مواضع التصحيح';
+    const typedLine=document.createElement('p');typedLine.className='dictation-typed-line';
+    const operationsByTyped=new Map();
+    comparison.operations.forEach(function(op){if(op.typedIndex!==null&&op.typedIndex!==undefined)operationsByTyped.set(op.typedIndex,op);});
+    (comparison.typedTokens||[]).forEach(function(token){
+      const op=operationsByTyped.get(token.index),span=document.createElement('span');
+      span.className='dictation-token '+(op?({spelling:'token-spelling',wrong:'token-wrong',extra:'token-extra','partial-contraction':'token-partial'}[op.kind]||''):'token-correct');
+      span.textContent=token.text;typedLine.append(span,document.createTextNode(' '));
     });
     if(!typedLine.textContent.trim())typedLine.textContent='لم تكتب أي كلمات.';
-    review.append(reviewTitle,typedLine);
-    entry.result.appendChild(review);
+    review.append(reviewTitle,typedLine);root.appendChild(review);
 
     const corrections=comparison.operations.filter(function(op){return op.kind!=='correct';});
-    const correctionSection=document.createElement('section');
-    correctionSection.className='dictation-corrections';
-    const correctionTitle=document.createElement('h4');
-    correctionTitle.textContent=corrections.length?'تصحيح الكتابة الإنجليزية خطوة بخطوة':'لا توجد أخطاء تحتاج إلى تصحيح';
-    correctionSection.appendChild(correctionTitle);
+    const section=document.createElement('section');section.className='dictation-corrections';
+    const sectionTitle=document.createElement('h4');sectionTitle.textContent=corrections.length?'تفاصيل مواضع الأخطاء':'كل الكلمات متوافقة مع النص';
+    section.appendChild(sectionTitle);
     corrections.forEach(function(op){
-      const item=document.createElement('div');
-      item.className='dictation-correction dictation-correction-'+op.kind;
-      const badge=document.createElement('span');
-      badge.className='dictation-correction-badge';
-      const body=document.createElement('div');
-      body.className='dictation-correction-body';
+      const item=document.createElement('article');item.className='dictation-correction dictation-correction-'+op.kind;
+      const badge=document.createElement('span');badge.className='dictation-correction-badge';
+      const body=document.createElement('div');body.className='dictation-correction-body';
       if(op.kind==='missing'){
-        badge.textContent='كلمة ناقصة';body.textContent='لم تكتب الكلمة: '+op.expected;
+        badge.textContent='كلمة ناقصة';
+        const line=document.createElement('p');line.textContent='الكلمة المفقودة: '+op.expected;body.appendChild(line);
+      }else if(op.kind==='partial-contraction'){
+        badge.textContent='نهاية الاختصار ناقصة';
+        const line=document.createElement('p');line.textContent='كتبت "'+op.actual+'"، والصيغة في النص "'+op.expected+'". ينقصك الجزء "'+op.missingSuffix+'".';body.appendChild(line);
       }else if(op.kind==='extra'){
-        badge.textContent='كلمة زائدة';body.textContent='كتبت كلمة غير موجودة في النص: '+op.actual;
+        badge.textContent='كلمة زائدة';
+        const line=document.createElement('p');line.textContent='كتبت كلمة غير موجودة هنا: '+op.actual;body.appendChild(line);
       }else if(op.kind==='spelling'){
-        badge.textContent='حروف غير دقيقة';
-        const heading=document.createElement('p');
-        heading.textContent='قريب من الصحيح، لكن توجد حروف ناقصة أو زائدة أو بترتيب مختلف.';
-        body.appendChild(heading);
+        badge.textContent='تهجئة قريبة';
+        const line=document.createElement('p');line.textContent='كتبت "'+op.actual+'" والصحيح "'+op.expected+'".';body.appendChild(line);
         appendDiffLine(body,'الصحيح',op.characterDiff&&op.characterDiff.expected);
         appendDiffLine(body,'كتابتك',op.characterDiff&&op.characterDiff.typed);
       }else{
-        badge.textContent='كلمة غير صحيحة';body.textContent='كتبت: '+op.actual+' — والصحيح: '+op.expected;
+        badge.textContent='كلمة مختلفة';
+        const line=document.createElement('p');line.textContent='كتبت "'+op.actual+'" والصحيح "'+op.expected+'".';body.appendChild(line);
       }
-      item.append(badge,body);
-      correctionSection.appendChild(item);
+      appendOperationContext(body,op);
+      item.append(badge,body);section.appendChild(item);
     });
-    entry.result.appendChild(correctionSection);
-
-    const translation=document.createElement('details');
-    translation.className='dictation-arabic-translation';
-    const translationSummary=document.createElement('summary');
-    translationSummary.textContent='اعرض الترجمة العربية الصحيحة والكاملة للفقرة';
-    const translationText=document.createElement('p');
-    translationText.dir='rtl';
-    translationText.lang='ar';
-    translationText.textContent=String(turn.arabicTranslation||'الترجمة المرجعية غير متاحة لهذه الفقرة.');
-    translation.append(translationSummary,translationText);
-    entry.result.appendChild(translation);
-
-    const model=document.createElement('details');
-    model.className='dictation-model-answer';
-    const modelSummary=document.createElement('summary');
-    modelSummary.textContent='اعرض النص الإنجليزي الصحيح كاملاً';
-    const modelText=document.createElement('p');
-    modelText.textContent=String(turn.text||'');
-    model.append(modelSummary,modelText);
-    entry.result.appendChild(model);
-
-    updateLessonRecord(function(record){
-      if(!Array.isArray(record.dictationAttempts))record.dictationAttempts=[];
-      record.dictationAttempts.push({
-        id:'dictation-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),
-        turnIndex:index,
-        score:comparison.score,
-        meaningScore:meaningResult.score,
-        counts:counts,
-        typedText:entry.textarea.value,
-        arabicExplanation:entry.meaningTextarea.value,
-        createdAt:Date.now()
-      });
-      record.dictationAttempts=record.dictationAttempts.slice(-30);
-    });
-    setStatus('ظهرت نتيجتا الفهم بالعربية والكتابة الإنجليزية بشكل مستقل. احفظ هذه المرحلة إن أردت العودة إليها ومقارنتها لاحقًا.');
+    root.appendChild(section);
+    const model=document.createElement('details');model.className='dictation-model-answer';
+    const summary=document.createElement('summary');summary.textContent='اعرض النص الإنجليزي الصحيح كاملاً';
+    const text=document.createElement('p');text.textContent=String(turn.text||'');model.append(summary,text);root.appendChild(model);
+    updateDictationAttempt(index);
+    setStatus(comparison.perfect?'أحسنت، كتابتك مطابقة للمحتوى المنطوق.':'اكتمل تصحيح الكتابة مع تحديد الجملة والسطر والسياق.');
   }
 
-  function saveDictationSnapshot(index){
+    function saveDictationSnapshot(index){
     const entry=dictationCards[index];
-    if(!entry||!entry.lastComparison){
-      setStatus('اعرض نتيجة الاختبار أولاً، ثم احفظ هذه المرحلة.');
+    if(!entry||(!entry.lastComparison&&!entry.lastMeaningResult)){
+      setStatus('اعرض نتيجة الفهم أو نتيجة الاستماع أولاً، ثم احفظ المرحلة.');
       return;
     }
     const store=readJSON(DICTATION_SNAPSHOTS_KEY,{version:1,items:[]});
@@ -1316,18 +1543,24 @@ async function start(){
       meaningScore:entry.lastMeaningResult&&entry.lastMeaningResult.score!==null?Number(entry.lastMeaningResult.score):null,
       meaningMatched:entry.lastMeaningResult?entry.lastMeaningResult.matched:[],
       meaningMissing:entry.lastMeaningResult?entry.lastMeaningResult.missing:[],
+      meaningPartial:entry.lastMeaningResult?entry.lastMeaningResult.partial:[],
+      meaningDetails:entry.lastMeaningResult?entry.lastMeaningResult.details:[],
+      meaningMethod:entry.lastMeaningResult&&entry.lastMeaningResult.method?entry.lastMeaningResult.method:'local_rubric',
+      meaningFeedback:entry.lastMeaningResult&&entry.lastMeaningResult.feedback?entry.lastMeaningResult.feedback:'',
       referenceTranslation:String(L.turns[index].arabicTranslation||''),
       sourceText:String(L.turns[index].text||''),
-      score:Number(comparison.score)||0,
-      counts:{
+      score:comparison?Number(comparison.score):null,
+      counts:comparison?{
         correct:Number(comparison.counts.correct)||0,
         spelling:Number(comparison.counts.spelling)||0,
         wrong:Number(comparison.counts.wrong)||0,
         missing:Number(comparison.counts.missing)||0,
         extra:Number(comparison.counts.extra)||0,
+        partial:Number(comparison.counts.partial)||0,
         expectedWords:Number(comparison.counts.expectedWords)||0,
         typedWords:Number(comparison.counts.typedWords)||0
-      },
+      }:null,
+      transcriptionCorrections:comparison?comparison.operations.map(function(op){return {kind:op.kind,expected:op.expected||'',actual:op.actual||'',missingSuffix:op.missingSuffix||'',position:op.position||null};}):[],
       createdAt:now
     };
     store.version=1;

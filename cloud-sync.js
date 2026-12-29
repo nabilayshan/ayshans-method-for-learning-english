@@ -372,6 +372,9 @@
         detectSessionInUrl: true
       }
     });
+    // Expose only the already-public Supabase client so authenticated lesson features
+    // can invoke secured Edge Functions without copying credentials into page code.
+    window.AyshanSupabase = supabaseClient;
     installStorageHooks();
 
     supabaseClient.auth.onAuthStateChange(function (_event, session) {
