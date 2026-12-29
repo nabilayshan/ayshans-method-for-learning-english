@@ -728,3 +728,16 @@ html[data-theme="dark"] #floating-audio-dock .floating-repeat{background:#203d65
 html[data-theme="dark"] #floating-audio-dock .floating-repeat.is-active{background:#5a2d3a!important;color:#ffdee4!important;border-color:#9b5464!important}
 html[data-theme="dark"] #floating-audio-time{color:#b6cae8!important}
 @media(prefers-reduced-motion:reduce){#floating-audio-dock{transition:none!important}}
+
+
+.dictation-ai-status,.dictation-ai-feedback{
+  margin:7px 0 0;padding:8px 10px;border-radius:9px;font-size:11px;line-height:1.7
+}
+.dictation-ai-status{background:#eef5ff;color:#315b94;border:1px solid #d4e3f8}
+.dictation-ai-status[data-kind="loading"]{background:#eaf4ff;color:#245ca7;border-color:#c9def8}
+.dictation-ai-status[data-kind="warning"]{background:#fff7e9;color:#76531c;border-color:#f0ddb5}
+.dictation-ai-feedback{background:#f2f7ff;color:#3d5b86;border-right:3px solid #5e8fd5}
+html[data-theme="dark"] .dictation-ai-status{background:#203450!important;color:#d7e8ff!important;border-color:#49668d!important}
+html[data-theme="dark"] .dictation-ai-status[data-kind="loading"]{background:#1b3d62!important;color:#dcecff!important;border-color:#4c75a7!important}
+html[data-theme="dark"] .dictation-ai-status[data-kind="warning"]{background:#4a391f!important;color:#ffebc2!important;border-color:#81683b!important}
+html[data-theme="dark"] .dictation-ai-feedback{background:#1b2d47!important;color:#d7e6ff!important;border-color:#5b8fd9!important}
