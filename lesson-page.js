@@ -1133,8 +1133,13 @@ async function start(){
       if(meaningIsNegation(targetTokens,i))return false;
     }
     if(first<0||last<first)return false;
-    const start=Math.max(0,first-8);
-    for(let i=start;i<=last;i++)if(meaningIsNegation(studentTokens,i))return true;
+    const start=Math.max(0,first-5);
+    const end=Math.min(studentTokens.length-1,Math.max(last,first)+5);
+    const clause=studentTokens[first]?studentTokens[first].sentence:null;
+    for(let i=start;i<=end;i++){
+      if(clause!==null&&studentTokens[i].sentence!==clause)continue;
+      if(meaningIsNegation(studentTokens,i))return true;
+    }
     return false;
   }
 
@@ -1203,8 +1208,8 @@ async function start(){
       if(bestFull.coverage>=0.85){
         ratio=1;basis='full';evidence=bestFull.evidence;
       }else{
-        const fullPartial=bestFull.coverage*0.65;
-        const partialMatch=bestPartial.coverage*0.3;
+        const fullPartial=bestFull.coverage>=0.45?bestFull.coverage*0.45:0;
+        const partialMatch=bestPartial.coverage>=0.5?bestPartial.coverage*0.25:0;
         if(fullPartial>=partialMatch&&fullPartial>0){
           ratio=fullPartial;basis='partial';evidence=bestFull.evidence;
         }else if(partialMatch>0){
