@@ -17,6 +17,14 @@ const C={
  "shouldn't":["should","not"],"shouldnt":["should","not"],"couldn't":["could","not"],"couldnt":["could","not"],"wouldn't":["would","not"],"wouldnt":["would","not"],
  "mustn't":["must","not"],"mustnt":["must","not"],"needn't":["need","not"],"neednt":["need","not"],"let's":["let","us"],"lets":["let","us"]
 };
+const CONTRACTION_SUFFIX={
+ "can't":"n't","cant":"n't","won't":"n't","wont":"n't","don't":"n't","dont":"n't",
+ "doesn't":"n't","doesnt":"n't","didn't":"n't","didnt":"n't","isn't":"n't","isnt":"n't",
+ "aren't":"n't","arent":"n't","wasn't":"n't","wasnt":"n't","weren't":"n't","werent":"n't",
+ "haven't":"n't","havent":"n't","hasn't":"n't","hasnt":"n't","hadn't":"n't","hadnt":"n't",
+ "shouldn't":"n't","shouldnt":"n't","couldn't":"n't","couldnt":"n't","wouldn't":"n't","wouldnt":"n't",
+ "mustn't":"n't","mustnt":"n't","needn't":"n't","neednt":"n't"
+};
 function lexicalTokens(value){
  const source=String(value||'').normalize('NFKC'),regex=/[A-Za-z0-9]+(?:['’\x60][A-Za-z0-9]+)*/g;
  const result=[];let match;
@@ -32,7 +40,7 @@ function expandTokens(value){
    const contracted=variants.length>1;let suffix='';
    if(contracted&&partIndex>0){
     const raw=token.text.replace(/[’\x60]/g,"'"),prefix=variants[0];
-    suffix=raw.replace(/'/g,'').toLowerCase().indexOf(prefix)===0?raw.slice(prefix.length):("'"+canonical);
+    suffix=CONTRACTION_SUFFIX[token.normalized] || (raw.replace(/'/g,'').toLowerCase().indexOf(prefix)===0?raw.slice(prefix.length):("'"+canonical));
     if(!suffix)suffix="'"+canonical.slice(0,1);
    }
    units.push({canonical,original:token,tokenIndex,partIndex,partCount:variants.length,suffix,contracted});
@@ -79,11 +87,13 @@ function contextFor(source,token){
  const local=words.findIndex(w=>token&&w.start+sentence.start===token.start),position=local>=0?local:0;
  return {sentenceNumber:index+1,sentenceText:sentence.text,wordPosition:position+1,before:words.slice(Math.max(0,position-3),position).map(x=>x.text),after:words.slice(position+1,position+4).map(x=>x.text)};
 }
-function operation(kind,eu,tu,expectedIndex,typedIndex,expectedText,typedText){
+function operation(kind,eu,tu,expectedIndex,typedIndex,expectedText,typedText,previousTypedIndex){
  const expected=eu?eu.original:null,actual=tu?tu.original:null,suffix=kind==='missing'&&eu&&eu.contracted&&eu.partIndex>0;
  const expectedContext=expected?contextFor(expectedText,expected):null,typedContext=actual?contextFor(typedText,actual):null;
+ const typedOriginals=lexicalTokens(typedText);
+ const matchedPrefix=suffix&&Number.isInteger(previousTypedIndex)&&previousTypedIndex>=0&&typedOriginals[previousTypedIndex]?typedOriginals[previousTypedIndex].text:null;
  return {
-  kind:suffix?'missing-suffix':kind,expected:expected?expected.text:null,actual:actual?actual.text:null,expectedWord:expected?expected.text:null,
+  kind:suffix?'missing-suffix':kind,expected:expected?expected.text:null,actual:actual?actual.text:null,matchedPrefix:matchedPrefix,expectedWord:expected?expected.text:null,
   expectedPart:eu?eu.canonical:null,displayExpected:suffix?(eu.suffix||("'"+eu.canonical)):expected?expected.text:null,
   expectedIndex:expectedIndex===null?null:expectedIndex,typedIndex:typedIndex===null?null:typedIndex,
   expectedStart:expected?expected.start:null,expectedEnd:expected?expected.end:null,typedStart:actual?actual.start:null,typedEnd:actual?actual.end:null,
@@ -109,7 +119,7 @@ function compare(expectedText,typedText){
  while(i>0||j>0){
   const op=back[i][j];
   if(i>0&&j>0&&(op==='correct'||op==='spelling'||op==='wrong')){operations.push(operation(op,a[i-1],b[j-1],a[i-1].tokenIndex,b[j-1].tokenIndex,expectedSource,typedSource));i--;j--;continue;}
-  if(i>0&&op==='missing'){operations.push(operation('missing',a[i-1],null,a[i-1].tokenIndex,null,expectedSource,typedSource));i--;continue;}
+  if(i>0&&op==='missing'){operations.push(operation('missing',a[i-1],null,a[i-1].tokenIndex,null,expectedSource,typedSource,j>0?b[j-1].tokenIndex:null));i--;continue;}
   if(j>0){operations.push(operation('extra',null,b[j-1],null,b[j-1].tokenIndex,expectedSource,typedSource));j--;continue;}
   if(i>0){operations.push(operation('missing',a[i-1],null,a[i-1].tokenIndex,null,expectedSource,typedSource));i--;}
  }
