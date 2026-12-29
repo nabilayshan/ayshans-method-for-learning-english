@@ -1239,25 +1239,238 @@ async function start(){
     parent.appendChild(group);
   }
 
+  function appendEnglishContext(parent,label,context,focusText,kind){
+    if(!context)return;
+    const box=document.createElement('div');
+    box.className='dictation-context '+(kind||'');
+    const heading=document.createElement('div');
+    heading.className='dictation-context-heading';
+    heading.textContent=label+' · الجملة '+context.sentenceNumber+' · الموضع '+context.wordPosition;
+    const sentence=document.createElement('p');
+    sentence.className='dictation-context-sentence';
+    sentence.textContent=context.sentenceText;
+    const focus=document.createElement('div');
+    focus.className='dictation-context-focus';
+    const before=document.createElement('span');
+    before.className='context-before';
+    before.textContent=(context.before||[]).join(' ');
+    const target=document.createElement('strong');
+    target.className='context-target '+(kind||'');
+    target.textContent=focusText||'…';
+    const after=document.createElement('span');
+    after.className='context-after';
+    after.textContent=(context.after||[]).join(' ');
+    focus.append(before,target,after);
+    box.append(heading,sentence,focus);
+    parent.appendChild(box);
+  }
+
+  function renderMeaningItem(parent,item){
+    const row=document.createElement('article');
+    row.className='meaning-criterion meaning-'+item.status;
+    const title=document.createElement('strong');
+    title.textContent=item.label||'عنصر معنى';
+    const status=document.createElement('span');
+    status.className='meaning-criterion-status';
+    const statusLabels={full:'مفهوم بالكامل',partial:'فهم جزئي',absent:'لم يظهر',contradicted:'معنى معاكس'};
+    status.textContent=statusLabels[item.status]||'بحاجة إلى مراجعة';
+    row.append(title,status);
+    if(item.evidence){
+      const evidence=document.createElement('p');
+      evidence.className='meaning-evidence';
+      evidence.textContent='من إجابتك: «'+item.evidence+'»';
+      row.appendChild(evidence);
+    }
+    if(item.feedback){
+      const feedback=document.createElement('p');
+      feedback.className='meaning-feedback';
+      feedback.textContent=item.feedback;
+      row.appendChild(feedback);
+    }
+    parent.appendChild(row);
+  }
+
+  async function renderMeaningResult(index){
+    const entry=dictationCards[index];
+    if(!entry)return;
+    const answer=String(entry.meaningTextarea.value||'').trim();
+    if(!answer){
+      entry.meaningResult.hidden=false;
+      entry.meaningResult.replaceChildren();
+      const message=document.createElement('p');
+      message.className='meaning-assessment-message';
+      message.textContent='اكتب شرحك بالعربية أولاً.';
+      entry.meaningResult.appendChild(message);
+      return;
+    }
+    const auth=window.AyshanAuth;
+    if(!auth||typeof auth.getAccessToken!=='function'){
+      setStatus('خدمة تقييم الفهم غير جاهزة. حدّث الصفحة ثم حاول مجدداً.',true);
+      return;
+    }
+    const turn=L.turns[index];
+    const rubric=Array.isArray(turn.meaningRubric)?turn.meaningRubric:[];
+    if(!rubric.length||!turn.arabicTranslation){
+      setStatus('لا تتوفر معايير أو ترجمة مرجعية لهذه الفقرة بعد.',true);
+      return;
+    }
+    entry.meaningSubmit.disabled=true;
+    entry.meaningSubmit.textContent='جارٍ تقييم الفهم…';
+    entry.meaningResult.hidden=false;
+    entry.meaningResult.replaceChildren();
+    const loading=document.createElement('p');
+    loading.className='meaning-assessment-message is-loading';
+    loading.textContent='يحلّل الإجابة ويقارن الأفكار الأساسية…';
+    entry.meaningResult.appendChild(loading);
+    try{
+      const accessToken=await auth.getAccessToken();
+      if(!accessToken){
+        throw new Error('sign_in_required');
+      }
+      const response=await fetch('https://ayshan-meaning-assessor.nabilayshan.workers.dev',{
+        method:'POST',
+        headers:{
+          'Authorization':'Bearer '+accessToken,
+          'Content-Type':'application/json'
+        },
+        body:JSON.stringify({
+          studentAnswer:answer,
+          sourceText:String(turn.text||''),
+          referenceTranslation:String(turn.arabicTranslation||''),
+          rubric:rubric.map(function(item,i){
+            return {
+              id:'c'+(i+1),
+              weight:Number(item.weight)||0,
+              label:String(item.label||''),
+              variants:Array.isArray(item.variants)?item.variants:[]
+            };
+          })
+        })
+      });
+      const result=await response.json().catch(()=>null);
+      if(!response.ok){
+        if(response.status===401)throw new Error(result&&result.error==='session_expired'?'session_expired':'sign_in_required');
+        if(response.status===429)throw new Error('daily_or_minute_limit');
+        throw new Error(result&&result.error?result.error:'assessment_failed');
+      }
+      if(!result||!Number.isFinite(Number(result.score))||!Array.isArray(result.items)||result.items.length!==rubric.length){
+        throw new Error('invalid_assessment_response');
+      }
+      entry.lastMeaningResult=result;
+      entry.savedSnapshotId=null;
+      entry.meaningTranslationText.textContent=String(turn.arabicTranslation);
+      entry.meaningTranslation.hidden=true;
+      entry.meaningTranslationButton.disabled=false;
+      entry.meaningTranslationButton.textContent='عرض الترجمة الصحيحة';
+      entry.meaningResult.replaceChildren();
+
+      const head=document.createElement('div');
+      head.className='meaning-result-head';
+      const score=document.createElement('div');
+      score.className='dictation-meaning-score';
+      score.textContent=String(result.score)+'%';
+      const summary=document.createElement('div');
+      summary.className='meaning-result-summary';
+      const label=document.createElement('strong');
+      label.textContent=result.score>=90?'استيعاب قوي للأفكار':result.score>=75?'فهم جيد مع نقاط للمراجعة':result.score>=50?'فهم جزئي للفقرة':'تحتاج الفقرة إلى مراجعة';
+      const detail=document.createElement('p');
+      const fullCount=result.items.filter(x=>x.status==='full').length;
+      const partialCount=result.items.filter(x=>x.status==='partial').length;
+      detail.textContent=fullCount+' كاملة · '+partialCount+' جزئية · '+(result.items.length-fullCount-partialCount)+' غير مكتملة';
+      summary.append(label,detail);
+      head.append(score,summary);
+      entry.meaningResult.appendChild(head);
+
+      const bar=document.createElement('div');
+      bar.className='dictation-meaning-track';
+      const fill=document.createElement('div');
+      fill.className='dictation-meaning-fill';
+      fill.style.width=Number(result.score)+'%';
+      bar.appendChild(fill);
+      entry.meaningResult.appendChild(bar);
+
+      const note=document.createElement('p');
+      note.className='dictation-meaning-note';
+      note.textContent='تُقيّم الأفكار لا تطابق الألفاظ. راجع الأدلة والتفاصيل الجزئية قبل اعتماد النتيجة.';
+      entry.meaningResult.appendChild(note);
+
+      [
+        ['full','الأفكار التي نقلتها بالكامل'],
+        ['partial','أفكار فهمتها جزئياً'],
+        ['absent','أفكار لم تذكرها'],
+        ['contradicted','أفكار عكست معناها']
+      ].forEach(function(group){
+        const items=result.items.filter(item=>item.status===group[0]);
+        if(!items.length)return;
+        const section=document.createElement('section');
+        section.className='meaning-criterion-group group-'+group[0];
+        const heading=document.createElement('h5');
+        heading.textContent=group[1];
+        section.appendChild(heading);
+        items.forEach(item=>renderMeaningItem(section,item));
+        entry.meaningResult.appendChild(section);
+      });
+      entry.updateSaveState();
+      updateLessonRecord(function(record){
+        if(!Array.isArray(record.dictationAttempts))record.dictationAttempts=[];
+        record.dictationAttempts.push({
+          id:'meaning-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),
+          turnIndex:index,score:null,meaningScore:Number(result.score),
+          typedText:'',arabicExplanation:answer,
+          meaningItems:result.items,createdAt:Date.now()
+        });
+        record.dictationAttempts=record.dictationAttempts.slice(-30);
+      });
+      setStatus('اكتمل تقييم فهمك. راجع الأفكار الجزئية أو المعاكسة ثم اعرض الترجمة عند الحاجة.');
+    }catch(error){
+      entry.lastMeaningResult=null;
+      entry.meaningTranslationButton.disabled=true;
+      entry.meaningResult.replaceChildren();
+      const message=document.createElement('p');
+      message.className='meaning-assessment-message is-error';
+      const errorCode=error&&error.message?error.message:'';
+      message.textContent=errorCode==='sign_in_required'
+        ?'سجّل الدخول إلى حسابك لاستخدام تقييم الفهم الدلالي.'
+        :errorCode==='daily_or_minute_limit'
+          ?'وصلت إلى حد التقييم المجاني مؤقتاً. حاول لاحقاً.'
+          :errorCode==='assessment_failed'||errorCode==='invalid_assessment_response'
+            ?'تعذر إكمال التقييم هذه المرة. أعد المحاولة بعد قليل.'
+            :'تعذر الاتصال بخدمة تقييم الفهم.';
+      entry.meaningResult.appendChild(message);
+      entry.updateSaveState();
+      setStatus(message.textContent,true);
+    }finally{
+      entry.meaningSubmit.disabled=false;
+      entry.meaningSubmit.textContent='قيّم فهمي';
+    }
+  }
+
   function renderDictationResult(index){
     const entry=dictationCards[index];
     if(!entry)return;
     const core=window.AyshanDictationCore;
     if(!core||typeof core.compare!=='function'){
-      setStatus('تعذر تحميل أداة تصحيح اختبار الاستماع. حدّث الصفحة ثم حاول مجدداً.');
+      setStatus('تعذر تحميل أداة تصحيح الاستماع. حدّث الصفحة ثم حاول مجدداً.',true);
+      return;
+    }
+    const typed=String(entry.textarea.value||'').trim();
+    if(!typed){
+      entry.result.hidden=false;
+      entry.result.replaceChildren();
+      const empty=document.createElement('p');
+      empty.className='meaning-assessment-message';
+      empty.textContent='اكتب ما سمعته بالإنجليزية أولاً.';
+      entry.result.appendChild(empty);
       return;
     }
     if(repeatTurnIndex===index)setRepeatTurn(null);
     if(dictationTurnIndex===index&&playing)audio.pause();
     const turn=L.turns[index];
     const comparison=core.compare(String(turn.text||''),entry.textarea.value);
-    const meaningResult=evaluateArabicMeaning(entry.meaningTextarea.value,turn);
     const counts=comparison.counts;
     entry.lastComparison=comparison;
-    entry.lastMeaningResult=meaningResult;
     entry.savedSnapshotId=null;
-    entry.save.disabled=false;
-    entry.save.textContent='حفظ نتيجتك كما هي';
+    entry.updateSaveState();
     entry.result.replaceChildren();
     entry.result.hidden=false;
 
@@ -1269,9 +1482,9 @@ async function start(){
     const intro=document.createElement('div');
     intro.className='dictation-result-intro';
     const title=document.createElement('strong');
-    title.textContent=comparison.perfect?'ممتاز! إجابة مطابقة للنص.':'نتيجة اختبار الاستماع والإملاء';
+    title.textContent=comparison.perfect?'ممتاز، لا توجد أخطاء مسجلة.':'نتيجة الكتابة والاستماع';
     const details=document.createElement('p');
-    details.textContent='كتبت '+counts.typedWords+' كلمة من أصل '+counts.expectedWords+' كلمة في الفقرة. هذه النسبة تخص دقة الكتابة الإنجليزية فقط.';
+    details.textContent='تمت مطابقة '+counts.correct+' من '+counts.expectedWords+' كلمات مرجعية.';
     intro.append(title,details);
     head.append(score,intro);
     entry.result.appendChild(head);
@@ -1286,9 +1499,14 @@ async function start(){
 
     const stats=document.createElement('div');
     stats.className='dictation-stats';
-    [['صحيح',counts.correct,'stat-correct'],['خطأ إملائي',counts.spelling,'stat-spelling'],
-     ['كلمة غير صحيحة',counts.wrong,'stat-wrong'],['كلمات ناقصة',counts.missing,'stat-missing'],
-     ['كلمات زائدة',counts.extra,'stat-extra']].forEach(function(item){
+    [
+      ['صحيح',counts.correct,'stat-correct'],
+      ['تهجئة',counts.spelling,'stat-spelling'],
+      ['كلمة مختلفة',counts.wrong,'stat-wrong'],
+      ['ناقص',counts.missing,'stat-missing'],
+      ['جزء اختصار',counts.missingSuffix,'stat-suffix'],
+      ['زائد',counts.extra,'stat-extra']
+    ].forEach(function(item){
       const chip=document.createElement('div');
       chip.className='dictation-stat '+item[2];
       const number=document.createElement('strong');
@@ -1300,63 +1518,18 @@ async function start(){
     });
     entry.result.appendChild(stats);
 
-    const feedback=document.createElement('p');
-    feedback.className='dictation-feedback';
-    if(comparison.perfect)feedback.textContent='أحسنت. التقطت الكلمات وكتبتها كما وردت في التسجيل.';
-    else if(comparison.score>=85)feedback.textContent='نتيجة جيدة جداً. راجع المواضع المعلّمة لتحسين الدقة الإملائية والاستماع.';
-    else if(comparison.score>=65)feedback.textContent='أداء جيد كبداية. ركّز على الكلمات الناقصة والأصوات التي لم تلتقطها.';
-    else feedback.textContent='أعد الاستماع على أجزاء قصيرة، وانتبه إلى نهايات الكلمات وترتيبها.';
-    entry.result.appendChild(feedback);
-
-    const meaningBox=document.createElement('section');
-    meaningBox.className='dictation-meaning-result';
-    const meaningHeading=document.createElement('h4');
-    meaningHeading.textContent='تقييم فهمك للمعنى بالعربية';
-    const meaningTop=document.createElement('div');
-    meaningTop.className='dictation-meaning-top';
-    const meaningScore=document.createElement('div');
-    meaningScore.className='dictation-meaning-score';
-    meaningScore.textContent=meaningResult.score===null?'—':String(meaningResult.score)+'%';
-    const meaningIntro=document.createElement('div');
-    meaningIntro.className='dictation-meaning-intro';
-    const meaningSummary=document.createElement('strong');
-    meaningSummary.textContent=meaningResult.score===null
-      ?'اكتب شرحك بالعربية أولًا'
-      :meaningResult.score>=90?'استيعاب ممتاز للأفكار الأساسية'
-      :meaningResult.score>=75?'فهم جيد جدًا للفقرة'
-      :meaningResult.score>=50?'فهم جزئي للفكرة؛ راجع العناصر الناقصة'
-      :meaningResult.score>0?'التقطت بعض المعاني، وما زالت أفكار مهمة ناقصة'
-      :'لم يُرصد أي عنصر أساسي من معيار هذه الفقرة';
-    const meaningDetail=document.createElement('p');
-    meaningDetail.textContent=meaningResult.score===null
-      ?'لم تُكتب إجابة عربية يمكن تقييمها.'
-      :'تم رصد '+meaningResult.matched.length+' من '+(meaningResult.matched.length+meaningResult.missing.length)+' عناصر معنى. الدرجة موزونة بحسب أهمية كل عنصر.';
-    meaningIntro.append(meaningSummary,meaningDetail);
-    meaningTop.append(meaningScore,meaningIntro);
-    meaningBox.append(meaningHeading,meaningTop);
-    const meaningBar=document.createElement('div');
-    meaningBar.className='dictation-meaning-track';
-    const meaningFill=document.createElement('div');
-    meaningFill.className='dictation-meaning-fill';
-    meaningFill.style.width=(meaningResult.score===null?0:meaningResult.score)+'%';
-    meaningBar.appendChild(meaningFill);
-    meaningBox.appendChild(meaningBar);
-    const meaningNote=document.createElement('p');
-    meaningNote.className='dictation-meaning-note';
-    meaningNote.textContent='تُقيّم الدرجة فهم الأفكار، لا تطابق الكلمات. قد لا يتعرف المصحح على بعض الصياغات البديلة.';
-    meaningBox.appendChild(meaningNote);
-    appendMeaningItems(meaningBox,'أفكار التقطتها إجابتك',meaningResult.matched,'is-matched','لم تُرصد عناصر واضحة بعد.');
-    appendMeaningItems(meaningBox,'أفكار تحتاج إلى مراجعة',meaningResult.missing,'is-missing','التقطت جميع عناصر الفهم المحددة لهذه الفقرة.');
-    entry.result.appendChild(meaningBox);
-
     const review=document.createElement('section');
     review.className='dictation-review';
     const reviewTitle=document.createElement('h4');
-    reviewTitle.textContent='إجابتك الإنجليزية مع العلامات';
+    reviewTitle.textContent='النص الذي كتبته';
     const typedLine=document.createElement('p');
     typedLine.className='dictation-typed-line';
+    const shownTokens=new Set();
     comparison.operations.forEach(function(op){
       if(!op.actual)return;
+      const key=String(op.typedIndex)+':'+op.actual;
+      if(shownTokens.has(key))return;
+      shownTokens.add(key);
       const span=document.createElement('span');
       span.className='dictation-token '+({correct:'token-correct',spelling:'token-spelling',wrong:'token-wrong',extra:'token-extra'}[op.kind]||'');
       span.textContent=op.actual;
@@ -1370,49 +1543,57 @@ async function start(){
     const correctionSection=document.createElement('section');
     correctionSection.className='dictation-corrections';
     const correctionTitle=document.createElement('h4');
-    correctionTitle.textContent=corrections.length?'تصحيح الكتابة الإنجليزية خطوة بخطوة':'لا توجد أخطاء تحتاج إلى تصحيح';
+    correctionTitle.textContent=corrections.length?'مواضع التصحيح في الجمل':'لا توجد أخطاء تحتاج إلى تصحيح';
     correctionSection.appendChild(correctionTitle);
     corrections.forEach(function(op){
-      const item=document.createElement('div');
+      const item=document.createElement('article');
       item.className='dictation-correction dictation-correction-'+op.kind;
       const badge=document.createElement('span');
       badge.className='dictation-correction-badge';
       const body=document.createElement('div');
       body.className='dictation-correction-body';
-      if(op.kind==='missing'){
-        badge.textContent='كلمة ناقصة';body.textContent='لم تكتب الكلمة: '+op.expected;
+      const explanation=document.createElement('p');
+      if(op.kind==='missing-suffix'){
+        badge.textContent='جزء من اختصار ناقص';
+        const prefix=op.matchedPrefix?'كتبت «'+op.matchedPrefix+'» فقط؛ ': '';
+        explanation.textContent=prefix+'الاختصار الصحيح «'+op.expectedWord+'»، والجزء الناقص هو «'+op.displayExpected+'».';
+        body.appendChild(explanation);
+        appendEnglishContext(body,'موضع الجزء الناقص',op.expectedContext,op.displayExpected,'context-missing');
+      }else if(op.kind==='missing'){
+        badge.textContent='كلمة ناقصة';
+        explanation.textContent='الكلمة التي لم تكتبها: «'+op.displayExpected+'».';
+        body.appendChild(explanation);
+        appendEnglishContext(body,'موضع الكلمة في النص',op.expectedContext,op.displayExpected,'context-missing');
       }else if(op.kind==='extra'){
-        badge.textContent='كلمة زائدة';body.textContent='كتبت كلمة غير موجودة في النص: '+op.actual;
+        badge.textContent='كلمة زائدة';
+        explanation.textContent='أضفت كلمة «'+op.actual+'» وهي غير موجودة في هذه الجملة المرجعية.';
+        body.appendChild(explanation);
+        appendEnglishContext(body,'موضع الكلمة في إجابتك',op.typedContext,op.actual,'context-extra');
       }else if(op.kind==='spelling'){
-        badge.textContent='حروف غير دقيقة';
-        const heading=document.createElement('p');
-        heading.textContent='قريب من الصحيح، لكن توجد حروف ناقصة أو زائدة أو بترتيب مختلف.';
-        body.appendChild(heading);
+        badge.textContent='خطأ في تهجئة الكلمة';
+        explanation.textContent='كتبت «'+op.actual+'»، والصحيح «'+op.expected+'».';
+        body.appendChild(explanation);
+        appendEnglishContext(body,'موضع الكلمة في الجملة',op.expectedContext,op.expected,'context-spelling');
         appendDiffLine(body,'الصحيح',op.characterDiff&&op.characterDiff.expected);
         appendDiffLine(body,'كتابتك',op.characterDiff&&op.characterDiff.typed);
       }else{
-        badge.textContent='كلمة غير صحيحة';body.textContent='كتبت: '+op.actual+' — والصحيح: '+op.expected;
+        badge.textContent='كلمة مختلفة';
+        explanation.textContent='كتبت «'+op.actual+'»، والصحيح «'+op.expected+'». هاتان كلمتان مختلفتان، وليس مجرد اختلاف في التهجئة.';
+        body.appendChild(explanation);
+        appendEnglishContext(body,'الموضع الصحيح في الجملة',op.expectedContext,op.expected,'context-wrong');
+        if(op.typedContext&&op.typedContext.sentenceText!== (op.expectedContext&&op.expectedContext.sentenceText)){
+          appendEnglishContext(body,'الموضع في إجابتك',op.typedContext,op.actual,'context-extra');
+        }
       }
       item.append(badge,body);
       correctionSection.appendChild(item);
     });
     entry.result.appendChild(correctionSection);
 
-    const translation=document.createElement('details');
-    translation.className='dictation-arabic-translation';
-    const translationSummary=document.createElement('summary');
-    translationSummary.textContent='اعرض الترجمة العربية الصحيحة والكاملة للفقرة';
-    const translationText=document.createElement('p');
-    translationText.dir='rtl';
-    translationText.lang='ar';
-    translationText.textContent=String(turn.arabicTranslation||'الترجمة المرجعية غير متاحة لهذه الفقرة.');
-    translation.append(translationSummary,translationText);
-    entry.result.appendChild(translation);
-
     const model=document.createElement('details');
     model.className='dictation-model-answer';
     const modelSummary=document.createElement('summary');
-    modelSummary.textContent='اعرض النص الإنجليزي الصحيح كاملاً';
+    modelSummary.textContent='عرض النص الإنجليزي الصحيح';
     const modelText=document.createElement('p');
     modelText.textContent=String(turn.text||'');
     model.append(modelSummary,modelText);
@@ -1422,17 +1603,13 @@ async function start(){
       if(!Array.isArray(record.dictationAttempts))record.dictationAttempts=[];
       record.dictationAttempts.push({
         id:'dictation-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),
-        turnIndex:index,
-        score:comparison.score,
-        meaningScore:meaningResult.score,
-        counts:counts,
-        typedText:entry.textarea.value,
-        arabicExplanation:entry.meaningTextarea.value,
+        turnIndex:index,score:comparison.score,meaningScore:null,
+        counts:counts,typedText:entry.textarea.value,arabicExplanation:'',
         createdAt:Date.now()
       });
       record.dictationAttempts=record.dictationAttempts.slice(-30);
     });
-    setStatus('ظهرت نتيجتا الفهم بالعربية والكتابة الإنجليزية بشكل مستقل. احفظ هذه المرحلة إن أردت العودة إليها ومقارنتها لاحقًا.');
+    setStatus('اكتمل تصحيح الكتابة. تعرض كل ملاحظة الكلمة والجملة والموضع والسياق.');
   }
 
   function saveDictationSnapshot(index){
