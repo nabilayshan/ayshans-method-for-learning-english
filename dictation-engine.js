@@ -110,6 +110,8 @@ function compare(expectedText,typedText){
    if(state.parts>1&&state.matched>0){
     const apostrophe=token.text.indexOf("'"),suffix=apostrophe>=0?token.text.slice(apostrophe):token.text.slice(1),typedIndexes=Array.from(state.actualTokens);
     operations.push({kind:'partial-contraction',expected:token.text,actual:typedIndexes.map(k=>typed[k].text).join(' '),missingSuffix:suffix,expectedIndex:token.index,typedIndex:typedIndexes.length?typedIndexes[0]:null,position:contextFor(reference,token,answer,typedIndexes.length?typed[typedIndexes[0]]:null)});
+   }else if(state.parts>1&&state.wrong&&state.actualTokens.size){
+    return;
    }else operations.push({kind:'missing',expected:token.text,actual:null,expectedIndex:token.index,typedIndex:null,position:contextFor(reference,token,answer,null)});
    return;
   }
