@@ -1150,24 +1150,47 @@ async function start(){
     const student=meaningTokens(answer);
     const totalWeight=source.reduce(function(sum,item){return sum+Math.max(0,Number(item.weight)||0);},0);
     if(!student.length||!source.length||!totalWeight){
-      return {score:null,matched:[],partial:[],missing:source.map(item=>String(item.label||'')).filter(Boolean),details:[],hasAnswer:!!student.length};
+      return {score:null,matched:[],partial:[],missing:source.map(function(item){return String(item.label||'');}).filter(Boolean),details:[],hasAnswer:!!student.length};
     }
     let earned=0;
     const matched=[],partial=[],missing=[],details=[];
     source.forEach(function(item,index){
-      const variants=Array.isArray(item.variants)?item.variants:[];
-      let best={coverage:0,evidence:''};
-      variants.forEach(function(variant){
+      const fullVariants=Array.isArray(item.fullVariants)?item.fullVariants:(Array.isArray(item.variants)?item.variants:[]);
+      const partialVariants=Array.isArray(item.partialVariants)?item.partialVariants:[];
+      let bestFull={coverage:0,evidence:'',matched:0,targetWords:0,sourceType:'complete'};
+      fullVariants.forEach(function(variant){
         const candidate=evaluateMeaningVariant(student,variant);
-        if(candidate.coverage>best.coverage)best=candidate;
+        candidate.targetWords=meaningTokens(variant).length;
+        candidate.sourceType='complete';
+        if(candidate.coverage>bestFull.coverage)bestFull=candidate;
       });
+      let bestPartial={coverage:0,evidence:'',matched:0,targetWords:0,sourceType:'cue'};
+      partialVariants.forEach(function(variant){
+        const candidate=evaluateMeaningVariant(student,variant);
+        const wordCount=meaningTokens(variant).length;
+        const cap=wordCount<=1?0.38:0.56;
+        candidate.coverage=Math.min(candidate.coverage,cap);
+        candidate.targetWords=wordCount;
+        candidate.sourceType='cue';
+        if(candidate.coverage>bestPartial.coverage)bestPartial=candidate;
+      });
+      const best=bestFull.coverage>=0.85?bestFull:
+        (bestPartial.coverage>bestFull.coverage?bestPartial:bestFull);
       const weight=Math.max(0,Number(item.weight)||0);
       const points=weight*best.coverage;
       earned+=points;
-      const detail={label:String(item.label||('الفكرة '+(index+1))),weight:weight,coverage:Math.round(best.coverage*100),earned:Math.round(points*10)/10,evidence:best.evidence};
+      const detail={
+        label:String(item.label||('الفكرة '+(index+1))),
+        weight:weight,
+        coverage:Math.round(best.coverage*100),
+        earned:Math.round(points*10)/10,
+        evidence:best.evidence,
+        sourceType:best.sourceType,
+        partialCue:best.sourceType==='cue'
+      };
       details.push(detail);
       if(best.coverage>=0.85)matched.push(detail.label);
-      else if(best.coverage>=0.35)partial.push(detail.label);
+      else if(best.coverage>=0.30)partial.push(detail.label);
       else missing.push(detail.label);
     });
     return {
