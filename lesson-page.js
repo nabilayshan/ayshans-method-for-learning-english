@@ -467,10 +467,10 @@ async function start(){
     const dictationHead=document.createElement('div');
     dictationHead.className='dictation-panel-head';
     const dictationTitle=document.createElement('strong');
-    dictationTitle.textContent='اختبار الاستماع والكتابة';
+    dictationTitle.textContent='اختبار الفهم والاستماع';
     const hiddenBadge=document.createElement('span');
     hiddenBadge.className='dictation-hidden-badge';
-    hiddenBadge.textContent='النص الأصلي مخفي';
+    hiddenBadge.textContent='النص مخفي';
     dictationHead.append(dictationTitle,hiddenBadge);
 
     const dictationHint=document.createElement('p');
@@ -586,8 +586,11 @@ async function start(){
       meaningTranslation:meaningTranslation,meaningTranslationText:meaningTranslationText,
       meaningSubmit:meaningSubmit,meaningClear:meaningClear,meaningTranslationButton:meaningTranslationButton,
       submit:dictationSubmit,clear:englishClear,save:dictationSave,close:dictationClose,
+      updateSaveState:updateSaveState,
       lastComparison:null,lastMeaningResult:null,savedSnapshotId:null
     };
+    dictationHead.appendChild(dictationListen);
+    dictationListen.addEventListener('click',function(){listenToDictationTurn(turnIndex);});
     dictationToggle.addEventListener('click',function(){toggleDictation(turnIndex);});
     dictationClose.addEventListener('click',function(){toggleDictation(turnIndex,false);});
     meaningSubmit.addEventListener('click',function(){renderMeaningResult(turnIndex);});
