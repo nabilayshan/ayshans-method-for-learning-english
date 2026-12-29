@@ -18,8 +18,18 @@ const CONTRACTIONS={
  "i'll":["i","will"],"ill":["i","will"],"you'll":["you","will"],"youll":["you","will"],
  "we'll":["we","will"],"they'll":["they","will"],"he'll":["he","will"],"she'll":["she","will"],
  "it'll":["it","will"],"there'll":["there","will"],"i'd":["i","would"],"you'd":["you","would"],
- "we'd":["we","would"],"they'd":["they","would"]
+ "we'd":["we","would"],"they'd":["they","would"],
+ "y'all":["you","all"],"yall":["you","all"],
+ "gonna":["going","to"],"wanna":["want","to"],"gotta":["got","to"],
+ "kinda":["kind","of"],"sorta":["sort","of"],"outta":["out","of"],
+ "coulda":["could","have"],"woulda":["would","have"],"shoulda":["should","have"],
+ "lemme":["let","me"],"gimme":["give","me"]
 };
+const PAST_PARTICIPLES=new Set(['been','gone','done','seen','known','given','taken','made','said','told','written','read','left','felt','found','kept','held','heard','brought','bought','thought','taught','caught','built','sent','spent','lost','won','driven','eaten','fallen','broken','chosen','spoken','forgotten','grown','shown','thrown','worn','begun','become','come','run','paid','put','cut','set','met','got']);
+function isPastParticiple(token){
+ const word=token?token.normalized:'';
+ return PAST_PARTICIPLES.has(word)||(word.length>4&&word.endsWith('ed'));
+}
 function normalizeRaw(value){return String(value||'').normalize('NFKC').toLowerCase().replace(/[’‘\x60]/g,"'").replace(/[‐‑‒–—]/g,'-');}
 function lexicalTokens(value){
  const source=String(value||''),matches=source.matchAll(/[a-z0-9]+(?:['’\x60][a-z0-9]+)*/gi);
@@ -34,7 +44,13 @@ function lexicalTokens(value){
  }
  return result;
 }
-function expandToken(token){return CONTRACTIONS[token.normalized]?CONTRACTIONS[token.normalized].slice():[token.normalized.replace(/'/g,'')];}
+function expandToken(token,nextToken){
+ const key=token.normalized,following=nextToken&&nextToken.normalized;
+ const pronoun=key.replace(/'s$/,"").replace(/'d$/,"");
+ if(["he's","she's","it's","that's","there's","here's","what's","who's","where's","how's"].includes(key)&&isPastParticiple(nextToken))return [pronoun,"has"];
+ if(["he'd","she'd","it'd","that'd","there'd","you'd","we'd","they'd","i'd"].includes(key)&&isPastParticiple(nextToken))return [pronoun,"had"];
+ return CONTRACTIONS[key]?CONTRACTIONS[key].slice():[key.replace(/'/g,'')];
+}
 function levenshtein(a,b){
  const rows=a.length+1,cols=b.length+1,dp=Array.from({length:rows},()=>new Array(cols).fill(0));
  for(let i=0;i<rows;i++)dp[i][0]=i;for(let j=0;j<cols;j++)dp[0][j]=j;
@@ -49,7 +65,7 @@ function levenshtein(a,b){
 }
 function isLikelySpellingError(a,b){if(!a||!b)return false;const d=levenshtein(a,b).distance;return d>0&&d<=(a.length>=7?2:1);}
 function makeExpanded(tokens){
- const result=[];tokens.forEach(token=>{const parts=expandToken(token);parts.forEach((part,index)=>result.push({value:part,parent:token.index,part:index,partCount:parts.length,token:token}));});return result;
+ const result=[];tokens.forEach(function(token,index){const parts=expandToken(token,tokens[index+1]);parts.forEach((part,partIndex)=>result.push({value:part,parent:token.index,part:partIndex,partCount:parts.length,token:token}));});return result;
 }
 function sentenceText(source,token){
  const rx=/[.!?\n]/g;let start=0,end=source.length,match;
@@ -57,10 +73,13 @@ function sentenceText(source,token){
  return source.slice(start,end).trim();
 }
 function contextFor(source,token,typedSource,typedToken){
- const marker=source.slice(Math.max(0,token.start-90),token.start)+'⟦'+token.text+'⟧'+source.slice(token.end,Math.min(source.length,token.end+100));
+ const expectedSentence=sentenceText(source,token);
+ const sentenceStart=source.indexOf(expectedSentence,Math.max(0,token.start-expectedSentence.length-2));
+ const relativeStart=sentenceStart>=0?token.start-sentenceStart:-1;
+ const marker=relativeStart>=0?expectedSentence.slice(0,relativeStart)+'⟦'+token.text+'⟧'+expectedSentence.slice(relativeStart+token.text.length):source.slice(Math.max(0,token.start-90),token.start)+'⟦'+token.text+'⟧'+source.slice(token.end,Math.min(source.length,token.end+100));
  const typedParts=String(typedSource||'').split(/[.!?\n]+/);
  const typedSentence=typedToken?sentenceText(typedSource,typedToken):(typedParts[Math.max(0,token.sentence-1)]||'').trim();
- return {line:token.line,sentence:token.sentence,wordPosition:token.index+1,referenceSentence:sentenceText(source,token),referenceContext:marker.trim(),typedSentence:typedSentence,before:source.slice(Math.max(0,token.start-55),token.start).trim(),after:source.slice(token.end,Math.min(source.length,token.end+65)).trim()};
+ return {line:token.line,sentence:token.sentence,wordPosition:token.index+1,referenceSentence:expectedSentence,referenceContext:marker.trim(),typedSentence:typedSentence,before:source.slice(Math.max(0,token.start-55),token.start).trim(),after:source.slice(token.end,Math.min(source.length,token.end+65)).trim()};
 }
 function compare(expectedText,typedText){
  const reference=String(expectedText||''),answer=String(typedText||''),expected=lexicalTokens(reference),typed=lexicalTokens(answer);
