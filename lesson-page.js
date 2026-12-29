@@ -1293,8 +1293,8 @@ async function start(){
 
     function saveDictationSnapshot(index){
     const entry=dictationCards[index];
-    if(!entry||!entry.lastComparison){
-      setStatus('اعرض نتيجة الاختبار أولاً، ثم احفظ هذه المرحلة.');
+    if(!entry||(!entry.lastComparison&&!entry.lastMeaningResult)){
+      setStatus('اعرض نتيجة الفهم أو نتيجة الاستماع أولاً، ثم احفظ المرحلة.');
       return;
     }
     const store=readJSON(DICTATION_SNAPSHOTS_KEY,{version:1,items:[]});
@@ -1310,18 +1310,22 @@ async function start(){
       meaningScore:entry.lastMeaningResult&&entry.lastMeaningResult.score!==null?Number(entry.lastMeaningResult.score):null,
       meaningMatched:entry.lastMeaningResult?entry.lastMeaningResult.matched:[],
       meaningMissing:entry.lastMeaningResult?entry.lastMeaningResult.missing:[],
+      meaningPartial:entry.lastMeaningResult?entry.lastMeaningResult.partial:[],
+      meaningDetails:entry.lastMeaningResult?entry.lastMeaningResult.details:[],
       referenceTranslation:String(L.turns[index].arabicTranslation||''),
       sourceText:String(L.turns[index].text||''),
-      score:Number(comparison.score)||0,
-      counts:{
+      score:comparison?Number(comparison.score):null,
+      counts:comparison?{
         correct:Number(comparison.counts.correct)||0,
         spelling:Number(comparison.counts.spelling)||0,
         wrong:Number(comparison.counts.wrong)||0,
         missing:Number(comparison.counts.missing)||0,
         extra:Number(comparison.counts.extra)||0,
+        partial:Number(comparison.counts.partial)||0,
         expectedWords:Number(comparison.counts.expectedWords)||0,
         typedWords:Number(comparison.counts.typedWords)||0
-      },
+      }:null,
+      transcriptionCorrections:comparison?comparison.operations.map(function(op){return {kind:op.kind,expected:op.expected||'',actual:op.actual||'',missingSuffix:op.missingSuffix||'',position:op.position||null};}):[],
       createdAt:now
     };
     store.version=1;
