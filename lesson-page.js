@@ -1295,7 +1295,7 @@ async function start(){
     const intro=document.createElement('div');intro.className='dictation-result-intro';
     const title=document.createElement('strong');title.textContent=comparison.perfect?'لا توجد أخطاء في الكتابة':'نتيجة الاستماع والكتابة';
     const details=document.createElement('p');
-    details.textContent='الكلمات المطابقة: '+counts.correct+' · تهجئة قريبة: '+counts.spelling+' · ناقصة: '+counts.missing+' · زائدة: '+counts.extra;
+    details.textContent='صحيح: '+counts.correct+' · تهجئة: '+counts.spelling+' · ناقص: '+counts.missing+' · زائد: '+counts.extra+' · اختصار غير مكتمل: '+counts.partial;
     intro.append(title,details);head.append(score,intro);root.appendChild(head);
     const bar=document.createElement('div');bar.className='dictation-score-track';
     const fill=document.createElement('div');fill.className='dictation-score-fill';fill.style.width=comparison.score+'%';bar.appendChild(fill);root.appendChild(bar);
