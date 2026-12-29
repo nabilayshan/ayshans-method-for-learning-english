@@ -1614,13 +1614,14 @@ async function start(){
 
   function saveDictationSnapshot(index){
     const entry=dictationCards[index];
-    if(!entry||!entry.lastComparison){
-      setStatus('اعرض نتيجة الاختبار أولاً، ثم احفظ هذه المرحلة.');
+    if(!entry||(!entry.lastComparison&&!entry.lastMeaningResult)){
+      setStatus('أكمل تقييم الفهم أو تصحيح الكتابة أولاً، ثم احفظ المرحلة.');
       return;
     }
     const store=readJSON(DICTATION_SNAPSHOTS_KEY,{version:1,items:[]});
     if(!store||typeof store!=='object'||!Array.isArray(store.items))store.items=[];
-    const comparison=entry.lastComparison,now=Date.now();
+    const comparison=entry.lastComparison,meaning=entry.lastMeaningResult,now=Date.now();
+    const meaningItems=meaning&&Array.isArray(meaning.items)?meaning.items:[];
     const snapshot={
       id:'snapshot-'+now+'-'+Math.random().toString(36).slice(2,8),
       lessonId:String(lessonIndex),
@@ -1628,37 +1629,40 @@ async function start(){
       turnIndex:index,
       arabicExplanation:String(entry.meaningTextarea.value||'').trim(),
       typedEnglish:String(entry.textarea.value||''),
-      meaningScore:entry.lastMeaningResult&&entry.lastMeaningResult.score!==null?Number(entry.lastMeaningResult.score):null,
-      meaningMatched:entry.lastMeaningResult?entry.lastMeaningResult.matched:[],
-      meaningMissing:entry.lastMeaningResult?entry.lastMeaningResult.missing:[],
+      meaningScore:meaning&&Number.isFinite(Number(meaning.score))?Number(meaning.score):null,
+      meaningMatched:meaningItems.filter(x=>x.status==='full').map(x=>x.label),
+      meaningPartial:meaningItems.filter(x=>x.status==='partial').map(x=>x.label),
+      meaningMissing:meaningItems.filter(x=>x.status==='absent').map(x=>x.label),
+      meaningContradicted:meaningItems.filter(x=>x.status==='contradicted').map(x=>x.label),
+      meaningItems:meaningItems,
       referenceTranslation:String(L.turns[index].arabicTranslation||''),
       sourceText:String(L.turns[index].text||''),
-      score:Number(comparison.score)||0,
-      counts:{
+      score:comparison?Number(comparison.score):null,
+      counts:comparison?{
         correct:Number(comparison.counts.correct)||0,
         spelling:Number(comparison.counts.spelling)||0,
         wrong:Number(comparison.counts.wrong)||0,
         missing:Number(comparison.counts.missing)||0,
+        missingSuffix:Number(comparison.counts.missingSuffix)||0,
         extra:Number(comparison.counts.extra)||0,
         expectedWords:Number(comparison.counts.expectedWords)||0,
         typedWords:Number(comparison.counts.typedWords)||0
-      },
+      }:null,
       createdAt:now
     };
-    store.version=1;
+    store.version=2;
     store.items.push(snapshot);
     store.items=store.items.slice(-400);
     try{
       localStorage.setItem(DICTATION_SNAPSHOTS_KEY,JSON.stringify(store));
       entry.savedSnapshotId=snapshot.id;
-      entry.save.disabled=true;
-      entry.save.textContent='✓ حُفظت هذه المرحلة';
+      entry.updateSaveState();
       const account=document.getElementById('cloud-sync-account');
       setStatus(account&&!account.hidden
-        ?'حُفظت المرحلة وستتم مزامنتها مع حسابك السحابي.'
-        :'حُفظت المرحلة على هذا الجهاز. سجّل الدخول من صفحة حسابي لمزامنتها سحابياً.');
+        ?'حُفظت هذه المرحلة وستتم مزامنتها مع حسابك.'
+        :'حُفظت هذه المرحلة على هذا الجهاز. سجّل الدخول لمزامنتها بين أجهزتك.');
     }catch(error){
-      setStatus('تعذر حفظ المرحلة. مساحة التخزين في المتصفح قد تكون ممتلئة.');
+      setStatus('تعذر حفظ المرحلة. مساحة التخزين في المتصفح قد تكون ممتلئة.',true);
     }
   }
 
