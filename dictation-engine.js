@@ -80,7 +80,7 @@ function compare(expectedText,typedText){
  aligned.reverse();
  const states=new Map();expected.forEach(token=>states.set(token.index,{token:token,parts:expandToken(token).length,matched:0,spelling:false,wrong:false,missing:0,actualTokens:new Set()}));
  aligned.forEach(item=>{if(!item.expected)return;const state=states.get(item.expected.parent);if(item.kind==='same'){state.matched++;if(item.actual)state.actualTokens.add(item.actual.parent);}else if(item.kind==='spelling'){state.matched+=0.5;state.spelling=true;if(item.actual)state.actualTokens.add(item.actual.parent);}else if(item.kind==='wrong'){state.wrong=true;if(item.actual)state.actualTokens.add(item.actual.parent);}else if(item.kind==='missing')state.missing++;});
- const operations=[],emitted=new Set();
+ const operations=[],emitted=new Set(),emittedTyped=new Set();
  aligned.forEach((item,index)=>{
   if(item.kind==='same')return;
   if(item.kind==='missing'&&item.expected){
@@ -92,13 +92,13 @@ function compare(expectedText,typedText){
    return;
   }
   if(item.kind==='extra'&&item.actual){
-   const t=item.actual.token,nearest=expected.length?expected[Math.min(expected.length-1,Math.max(0,index))]:null;
+   const t=item.actual.token;if(emittedTyped.has(t.index))return;const nearest=expected.length?expected[Math.min(expected.length-1,Math.max(0,index))]:null;
    operations.push({kind:'extra',expected:null,actual:t.text,expectedIndex:nearest?nearest.index:null,typedIndex:t.index,position:nearest?contextFor(reference,nearest,answer,t):{line:t.line,sentence:t.sentence,referenceSentence:'',referenceContext:'',typedSentence:sentenceText(answer,t)}});
    return;
   }
   if((item.kind==='spelling'||item.kind==='wrong')&&item.expected&&item.actual){
    const right=item.expected.token,got=item.actual.token;if(emitted.has(right.index))return;emitted.add(right.index);
-   operations.push({kind:item.kind,expected:right.text,actual:got.text,expectedIndex:right.index,typedIndex:got.index,characterDiff:levenshtein(right.text,got.text),position:contextFor(reference,right,answer,got)});
+   emittedTyped.add(got.index);operations.push({kind:item.kind,expected:right.text,actual:got.text,expectedIndex:right.index,typedIndex:got.index,characterDiff:levenshtein(right.text,got.text),position:contextFor(reference,right,answer,got)});
   }
  });
  const counts={correct:0,spelling:0,wrong:0,missing:0,extra:0,partial:0,expectedWords:expected.length,typedWords:typed.length};let earned=0;
