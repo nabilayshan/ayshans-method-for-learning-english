@@ -110,6 +110,7 @@ async function start(){
   let expectedInternalSeek = null;
   let lastTrackedProgressTurn = null;
   let floatingScrubbing = false;
+  let floatingScrubTurnIndex = null;
   let lastScrubbedTurnIndex = null;
   let lastScrubbedTime = null;
   const repeatButtons = [];
@@ -713,12 +714,18 @@ async function start(){
   function updateFloatingAudio(time){
     const dock=$('floating-audio-dock'),seek=$('floating-audio-seek'),label=$('floating-audio-time');
     if(!dock||!seek||!hasAudio)return;
-    const duration=Number(audio.duration)||0,current=Math.max(0,Number(time)||0);
-    if(duration>0){
-      if(!floatingScrubbing)seek.value=String(Math.round(Math.max(0,Math.min(1,current/duration))*1000));
+    const current=Math.max(0,Number(time)||0);
+    const activeTurn=floatingScrubbing&&Number.isInteger(floatingScrubTurnIndex)
+      ? floatingScrubTurnIndex : turnAt(current);
+    const paragraphStart=getTurnStart(activeTurn);
+    const paragraphDuration=getTurnDuration(activeTurn);
+    const withinParagraph=Math.max(0,Math.min(paragraphDuration,current-paragraphStart));
+    if(paragraphDuration>0){
+      if(!floatingScrubbing)seek.value=String(Math.round(Math.max(0,Math.min(1,withinParagraph/paragraphDuration))*1000));
       seek.disabled=false;
-    }
-    if(label)label.textContent=formatAudioTime(current)+' / '+formatAudioTime(duration);
+    }else seek.disabled=true;
+    if(label)label.textContent='الفقرة '+(activeTurn+1)+' · '+formatAudioTime(withinParagraph)+' / '+formatAudioTime(paragraphDuration);
+    seek.setAttribute('aria-label','التقدم داخل الفقرة '+(activeTurn+1)+' فقط');
   }
   const floatingDock=$('floating-audio-dock');
   const floatingSeek=$('floating-audio-seek');
@@ -726,22 +733,28 @@ async function start(){
   if(floatingDock){floatingDock.hidden=!hasAudio;document.body.classList.toggle('has-floating-audio-dock',hasAudio);}
   if(floatingSeek){
     floatingSeek.disabled=!hasAudio;
-    floatingSeek.addEventListener('pointerdown',function(){floatingScrubbing=true;});
-    floatingSeek.addEventListener('pointerup',function(){floatingScrubbing=false;});
-    floatingSeek.addEventListener('pointercancel',function(){floatingScrubbing=false;});
-    floatingSeek.addEventListener('change',function(){floatingScrubbing=false;});
+    floatingSeek.addEventListener('pointerdown',function(){
+      floatingScrubbing=true;
+      floatingScrubTurnIndex=turnAt(Number(audio.currentTime)||0);
+      updateFloatingAudio(audio.currentTime);
+    });
+    function finishFloatingScrub(){
+      floatingScrubbing=false;
+      floatingScrubTurnIndex=null;
+      updateFloatingAudio(audio.currentTime);
+    }
+    floatingSeek.addEventListener('pointerup',finishFloatingScrub);
+    floatingSeek.addEventListener('pointercancel',finishFloatingScrub);
+    floatingSeek.addEventListener('change',finishFloatingScrub);
     floatingSeek.addEventListener('input',function(){
-      if(!hasAudio||!Number.isFinite(Number(audio.duration))||Number(audio.duration)<=0)return;
+      if(!hasAudio||!audioTimingReady)return;
+      const activeTurn=Number.isInteger(floatingScrubTurnIndex)?floatingScrubTurnIndex:turnAt(Number(audio.currentTime)||0);
       const ratio=Math.max(0,Math.min(1,Number(floatingSeek.value)/1000));
-      const target=Number(audio.duration)*ratio;
-      const targetTurn=turnAt(target);
-      if(repeatTurnIndex!==null&&repeatTurnIndex!==targetTurn)setRepeatTurn(null);
-      lastScrubbedTurnIndex=targetTurn;
-      lastScrubbedTime=target;
-      expectedInternalSeek=null;
-      audio.currentTime=target;
-      markAt(target);
-      updateFloatingAudio(target);
+      const start=getTurnStart(activeTurn),duration=getTurnDuration(activeTurn);
+      const target=Math.min(start+duration-0.02,start+duration*ratio);
+      if(repeatTurnIndex!==null&&repeatTurnIndex!==activeTurn)setRepeatTurn(null);
+      lastScrubbedTurnIndex=activeTurn;lastScrubbedTime=target;expectedInternalSeek=null;
+      audio.currentTime=target;markAt(target);updateFloatingAudio(target);
     });
   }
   if(floatingRepeat){
