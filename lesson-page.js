@@ -707,6 +707,110 @@ async function start(){
   let paragraphStopIndex = null;
   let completedParagraph = null;
 
+  // A single floating audio dock remains available while the learner scrolls.
+  const readerDock=document.createElement('div');
+  readerDock.className='reader-dock';
+  readerDock.setAttribute('role','region');
+  readerDock.setAttribute('aria-label','أدوات الاستماع والتنقل الصوتي');
+  const readerDockButtons=document.createElement('div');
+  readerDockButtons.className='reader-dock-buttons';
+  const readerPlay=document.createElement('button');
+  readerPlay.type='button';
+  readerPlay.className='reader-dock-play';
+  readerPlay.textContent='▶';
+  readerPlay.setAttribute('aria-label','تشغيل الصوت');
+  const readerRepeat=document.createElement('button');
+  readerRepeat.type='button';
+  readerRepeat.className='reader-dock-repeat';
+  readerRepeat.textContent='↻ تكرار الفقرة';
+  readerRepeat.setAttribute('aria-pressed','false');
+  const readerStop=document.createElement('button');
+  readerStop.type='button';
+  readerStop.className='reader-dock-stop';
+  readerStop.textContent='■';
+  readerStop.setAttribute('aria-label','إيقاف الصوت');
+  const readerTime=document.createElement('span');
+  readerTime.className='reader-dock-time';
+  readerTime.textContent='0:00 / 0:00';
+  readerDockButtons.append(readerPlay,readerRepeat,readerStop,readerTime);
+  const readerSeek=document.createElement('input');
+  readerSeek.type='range';
+  readerSeek.className='reader-dock-seek';
+  readerSeek.min='0';readerSeek.max='1000';readerSeek.step='1';readerSeek.value='0';
+  readerSeek.dir='ltr';
+  readerSeek.setAttribute('aria-label','موضع الاستماع في التسجيل');
+  readerSeek.disabled=!hasAudio;
+  readerDock.append(readerDockButtons,readerSeek);
+  document.body.appendChild(readerDock);
+  function formatReaderTime(seconds){
+    if(!Number.isFinite(seconds)||seconds<0)return '0:00';
+    const minutes=Math.floor(seconds/60),remainder=Math.floor(seconds%60);
+    return minutes+':'+String(remainder).padStart(2,'0');
+  }
+  function updateReaderDock(){
+    const duration=Number.isFinite(audio.duration)?audio.duration:0;
+    const current=Number.isFinite(audio.currentTime)?audio.currentTime:0;
+    readerSeek.disabled=!hasAudio||duration<=0;
+    if(!readerSeek.matches(':active'))readerSeek.value=duration>0?String(Math.round(current/duration*1000)):'0';
+    readerTime.textContent=formatReaderTime(current)+' / '+formatReaderTime(duration);
+    readerPlay.textContent=playing?'Ⅱ':'▶';
+    readerPlay.setAttribute('aria-label',playing?'إيقاف مؤقت':'تشغيل الصوت');
+    const active=repeatTurnIndex!==null;
+    readerRepeat.classList.toggle('is-active',active);
+    readerRepeat.setAttribute('aria-pressed',String(active));
+    readerRepeat.textContent=active?'■ إيقاف التكرار':'↻ تكرار الفقرة';
+  }
+  readerPlay.addEventListener('click',function(){
+    if(!hasAudio)return;
+    if(!audio.paused)audio.pause();
+    else{
+      if(audio.ended)audio.currentTime=0;
+      playAudio();
+    }
+    updateReaderDock();
+  });
+  readerStop.addEventListener('click',function(){
+    setRepeatTurn(null);
+    audio.pause();audio.currentTime=0;playing=false;
+    paragraphStopIndex=null;completedParagraph=null;lastMark='';
+    $('play').textContent='▶ تشغيل';
+    syncDictationButtons();updateReaderDock();markAt(0);
+  });
+  readerRepeat.addEventListener('click',function(){
+    if(!hasAudio&&!('speechSynthesis' in window)){setStatus('التكرار الصوتي غير متاح في هذا المتصفح.');return;}
+    const index=hasAudio?turnAt(audio.currentTime):Math.max(0,turnEls.findIndex(el=>el.classList.contains('active')));
+    if(repeatTurnIndex===index){
+      setRepeatTurn(null);
+      if(hasAudio&&playing)audio.pause();
+      setStatus('أُوقف التكرار المستمر.');
+      updateReaderDock();return;
+    }
+    if(hasAudio&&!isTurnReadingEnabled(index)){setStatus('فعّل قراءة هذه الفقرة أولاً.');return;}
+    setRepeatTurn(index);
+    if(hasAudio)beginAudioRepeat(index);
+    else speakRepeatTurn(index);
+    updateReaderDock();
+  });
+  readerSeek.addEventListener('input',function(){
+    if(!hasAudio||!Number.isFinite(audio.duration)||audio.duration<=0)return;
+    const ratio=Math.max(0,Math.min(1,Number(readerSeek.value)/1000));
+    const target=audio.duration*ratio;
+    expectedInternalSeek=null;
+    audio.currentTime=target;
+    lastScrubbedTurnIndex=turnAt(target);
+    lastScrubbedTime=target;
+    if($('reading-mode').value==='paragraph')paragraphStopIndex=turnAt(target);
+    completedParagraph=null;
+    updateReaderDock();
+  });
+  audio.addEventListener('timeupdate',updateReaderDock);
+  audio.addEventListener('loadedmetadata',updateReaderDock);
+  audio.addEventListener('durationchange',updateReaderDock);
+  audio.addEventListener('play',updateReaderDock);
+  audio.addEventListener('pause',updateReaderDock);
+  audio.addEventListener('ended',updateReaderDock);
+  window.addEventListener('resize',updateReaderDock);
+
   function loadSource(index){
     sourceIndex = index;
     audio.src = audioSources[index];
