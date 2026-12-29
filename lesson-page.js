@@ -716,7 +716,7 @@ async function start(){
     if(!dock||!seek||!hasAudio)return;
     const current=Math.max(0,Number(time)||0);
     const activeTurn=floatingScrubbing&&Number.isInteger(floatingScrubTurnIndex)
-      ? floatingScrubTurnIndex : turnAt(current);
+      ? floatingScrubTurnIndex : (dictationTurnIndex!==null ? dictationTurnIndex : turnAt(current));
     const paragraphStart=getTurnStart(activeTurn);
     const paragraphDuration=getTurnDuration(activeTurn);
     const withinParagraph=Math.max(0,Math.min(paragraphDuration,current-paragraphStart));
@@ -760,7 +760,7 @@ async function start(){
   if(floatingRepeat){
     floatingRepeat.addEventListener('click',function(){
       if(!hasAudio)return;
-      const activeTurn=turnAt(Number(audio.currentTime)||0);
+      const activeTurn=dictationTurnIndex!==null?dictationTurnIndex:turnAt(Number(audio.currentTime)||0);
       if(repeatTurnIndex!==null){setRepeatTurn(null);setStatus('أُوقف التكرار المستمر.');return;}
       if(!isTurnReadingEnabled(activeTurn)){setStatus('القراءة الصوتية متوقفة لهذه الفقرة. فعّلها أولاً.');return;}
       setRepeatTurn(activeTurn);
@@ -996,6 +996,7 @@ async function start(){
       if(hasAudio&&playing)audio.pause();
       if(!hasAudio&&'speechSynthesis'in window)window.speechSynthesis.cancel();
       dictationTurnIndex=null;completedParagraph=null;
+      updateFloatingAudio(audio.currentTime);
     }
     entry.words.hidden=false;
     entry.panel.hidden=true;
@@ -1023,6 +1024,7 @@ async function start(){
     }
     dictationTurnIndex=index;
     completedParagraph=null;
+    updateFloatingAudio(audio.currentTime);
     entry.words.hidden=true;
     entry.panel.hidden=false;
     entry.card.classList.add('dictation-active');
@@ -1042,6 +1044,7 @@ async function start(){
       if(playing&&dictationTurnIndex===index){audio.pause();return;}
       if(repeatTurnIndex!==null)setRepeatTurn(null);
       dictationTurnIndex=index;paragraphStopIndex=index;completedParagraph=null;
+      updateFloatingAudio(audio.currentTime);
       playAudio();
       return;
     }
