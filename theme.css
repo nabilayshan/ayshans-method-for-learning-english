@@ -691,7 +691,7 @@ html[data-theme="dark"] .site-drawer-foot{color:#8298ba!important}
 #floating-audio-dock .floating-audio-track{display:grid;gap:4px;min-width:0;flex:1}
 #floating-audio-time{display:block;color:#60799f;font-size:9px;direction:ltr;text-align:center;font-variant-numeric:tabular-nums}
 #floating-audio-seek{display:block;width:100%;min-height:25px;accent-color:#326ed2;cursor:ew-resize;touch-action:pan-x}
-body:has(#floating-audio-dock:not([hidden])){padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+body.has-floating-audio-dock{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .repeat-toggle{display:none!important}
 @media(max-width:560px){
   #floating-audio-dock{bottom:calc(8px + env(safe-area-inset-bottom));width:calc(100% - 16px);padding:8px 9px;gap:9px;border-radius:13px}
