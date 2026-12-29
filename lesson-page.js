@@ -722,7 +722,7 @@ async function start(){
   const floatingDock=$('floating-audio-dock');
   const floatingSeek=$('floating-audio-seek');
   const floatingRepeat=$('floating-repeat');
-  if(floatingDock)floatingDock.hidden=!hasAudio;
+  if(floatingDock){floatingDock.hidden=!hasAudio;document.body.classList.toggle('has-floating-audio-dock',hasAudio);}
   if(floatingSeek){
     floatingSeek.disabled=!hasAudio;
     floatingSeek.addEventListener('pointerdown',function(){floatingScrubbing=true;});
