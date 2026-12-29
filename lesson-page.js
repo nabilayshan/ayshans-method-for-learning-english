@@ -467,7 +467,7 @@ async function start(){
     const dictationHead=document.createElement('div');
     dictationHead.className='dictation-panel-head';
     const dictationTitle=document.createElement('strong');
-    dictationTitle.textContent='اختبار الاستماع والكتابة';
+    dictationTitle.textContent='اختبار الفقرة';
     const hiddenBadge=document.createElement('span');
     hiddenBadge.className='dictation-hidden-badge';
     hiddenBadge.textContent='النص الأصلي مخفي';
@@ -475,7 +475,7 @@ async function start(){
 
     const dictationHint=document.createElement('p');
     dictationHint.className='dictation-hint';
-    dictationHint.textContent='استمع إلى الفقرة، ثم اكتب ما فهمته وما سمعته.';
+    dictationHint.textContent='اختبر فهمك أولاً، ثم دقة ما سمعته.';
 
     const dictationListen=document.createElement('button');
     dictationListen.type='button';
@@ -485,24 +485,49 @@ async function start(){
     const dictationMeaningSection=document.createElement('section');
     dictationMeaningSection.className='dictation-task dictation-meaning-task';
     const meaningTitle=document.createElement('h4');
-    meaningTitle.textContent='1. اشرح المعنى بالعربية';
+    meaningTitle.textContent='1 · فهم المعنى بالعربية';
     const meaningHint=document.createElement('p');
-    meaningHint.textContent='اكتب الفكرة بلغتك قبل إظهار الترجمة. لا يلزم تطابق الكلمات.';
+    meaningHint.textContent='اشرح الفكرة بأسلوبك، لا تترجم كلمة بكلمة.';
     const dictationMeaningTextarea=document.createElement('textarea');
     dictationMeaningTextarea.className='dictation-meaning-input';
     dictationMeaningTextarea.rows=4;
     dictationMeaningTextarea.dir='rtl';
     dictationMeaningTextarea.lang='ar';
     dictationMeaningTextarea.spellcheck=true;
-    dictationMeaningTextarea.placeholder='ما الفكرة التي فهمتها؟ اشرح المعنى بأسلوبك…';
-    dictationMeaningSection.append(meaningTitle,meaningHint,dictationMeaningTextarea);
+    dictationMeaningTextarea.placeholder='اكتب ما فهمته من الفقرة…';
+    const meaningActions=document.createElement('div');
+    meaningActions.className='dictation-actions dictation-meaning-actions';
+    const meaningSubmit=document.createElement('button');
+    meaningSubmit.type='button';
+    meaningSubmit.className='dictation-submit';
+    meaningSubmit.textContent='انظر نتيجة الفهم';
+    const meaningClear=document.createElement('button');
+    meaningClear.type='button';
+    meaningClear.className='dictation-clear';
+    meaningClear.textContent='مسح الإجابة';
+    const translationButton=document.createElement('button');
+    translationButton.type='button';
+    translationButton.className='dictation-translation-button';
+    translationButton.textContent='اعرض الترجمة الصحيحة';
+    meaningActions.append(meaningSubmit,meaningClear,translationButton);
+    const meaningResult=document.createElement('div');
+    meaningResult.className='dictation-meaning-result';
+    meaningResult.hidden=true;
+    const translationBox=document.createElement('div');
+    translationBox.className='dictation-arabic-translation';
+    translationBox.hidden=true;
+    const translationText=document.createElement('p');
+    translationText.dir='rtl';translationText.lang='ar';
+    translationText.textContent=String(turn.arabicTranslation||'الترجمة المرجعية غير متاحة لهذه الفقرة.');
+    translationBox.appendChild(translationText);
+    dictationMeaningSection.append(meaningTitle,meaningHint,dictationMeaningTextarea,meaningActions,meaningResult,translationBox);
 
     const dictationEnglishSection=document.createElement('section');
     dictationEnglishSection.className='dictation-task dictation-english-task';
     const englishTitle=document.createElement('h4');
-    englishTitle.textContent='2. اكتب ما سمعته بالإنجليزية';
+    englishTitle.textContent='2 · كتابة ما سمعته بالإنجليزية';
     const englishHint=document.createElement('p');
-    englishHint.textContent='اكتب ما تسمعه بالإنجليزية.';
+    englishHint.textContent='اكتب الكلمات كما سمعتها؛ تُقبل الاختصارات والصيغ المكافئة.';
     const dictationTextarea=document.createElement('textarea');
     dictationTextarea.className='dictation-input';
     dictationTextarea.rows=4;
@@ -510,99 +535,82 @@ async function start(){
     dictationTextarea.lang='en';
     dictationTextarea.spellcheck=false;
     dictationTextarea.autocapitalize='off';
-    dictationTextarea.placeholder='Type the English words you hear here…';
-    dictationEnglishSection.append(englishTitle,englishHint,dictationTextarea);
-
-    const dictationProgress=document.createElement('div');
-    dictationProgress.className='dictation-progress';
-    const dictationProgressLabel=document.createElement('span');
-    dictationProgressLabel.className='dictation-progress-label';
-    dictationProgressLabel.textContent='اسحب المؤشر للانتقال داخل الفقرة.';
-    const dictationSeek=document.createElement('input');
-    dictationSeek.type='range';
-    dictationSeek.className='dictation-seek';
-    dictationSeek.min='0';
-    dictationSeek.max='1000';
-    dictationSeek.step='1';
-    dictationSeek.value='0';
-    dictationSeek.dir='ltr';
-    dictationSeek.disabled=!hasAudio;
-    dictationSeek.setAttribute('aria-label','حرّك موضع الاستماع داخل الفقرة');
-    dictationProgress.append(dictationProgressLabel,dictationSeek);
-    const dictationActions=document.createElement('div');
-    dictationActions.className='dictation-actions';
-    const dictationSubmit=document.createElement('button');
-    dictationSubmit.type='button';
-    dictationSubmit.className='dictation-submit';
-    dictationSubmit.textContent='انظر نتيجتك الآن';
-    const dictationClear=document.createElement('button');
-    dictationClear.type='button';
-    dictationClear.className='dictation-clear';
-    dictationClear.textContent='مسح الإجابة';
+    dictationTextarea.placeholder='Type what you hear…';
+    const englishActions=document.createElement('div');
+    englishActions.className='dictation-actions dictation-english-actions';
+    const englishSubmit=document.createElement('button');
+    englishSubmit.type='button';
+    englishSubmit.className='dictation-submit';
+    englishSubmit.textContent='انظر نتيجة الاستماع';
+    const englishClear=document.createElement('button');
+    englishClear.type='button';
+    englishClear.className='dictation-clear';
+    englishClear.textContent='مسح الإجابة';
     const dictationSave=document.createElement('button');
     dictationSave.type='button';
     dictationSave.className='dictation-save';
-    dictationSave.textContent='حفظ نتيجتك كما هي';
+    dictationSave.textContent='حفظ المرحلة';
     dictationSave.disabled=true;
+    englishActions.append(englishSubmit,englishClear,dictationSave,dictationListen);
+    const englishResult=document.createElement('div');
+    englishResult.className='dictation-result';
+    englishResult.hidden=true;
+    dictationEnglishSection.append(englishTitle,englishHint,dictationTextarea,englishActions,englishResult);
+
     const dictationClose=document.createElement('button');
     dictationClose.type='button';
     dictationClose.className='dictation-close';
     dictationClose.textContent='إخفاء الاختبار وإظهار النص';
     dictationClose.hidden=true;
-    dictationActions.append(dictationSubmit,dictationClear,dictationSave,dictationListen);
-
-    const dictationResult=document.createElement('div');
-    dictationResult.className='dictation-result';
-    dictationResult.hidden=true;
-    dictationPanel.append(dictationHead,dictationHint,dictationMeaningSection,dictationEnglishSection,dictationProgress,dictationActions,dictationResult);
-    // Replace the paragraph text at its own position inside the same lesson card.
+    dictationPanel.append(dictationHead,dictationHint,dictationMeaningSection,dictationEnglishSection);
     card.append(dictationPanel,dictationToggle);
-    dictationCards[turnIndex]={card:card,words:words,panel:dictationPanel,toggle:dictationToggle,
+    dictationCards[turnIndex]={
+      card:card,words:words,panel:dictationPanel,toggle:dictationToggle,
       readingToggle:readingToggle,replay:null,repeatButton:null,listen:dictationListen,
-      textarea:dictationTextarea,meaningTextarea:dictationMeaningTextarea,seek:dictationSeek,seekLabel:dictationProgressLabel,
-      result:dictationResult,submit:dictationSubmit,clear:dictationClear,save:dictationSave,close:dictationClose,
-      lastComparison:null,lastMeaningResult:null,savedSnapshotId:null};
+      textarea:dictationTextarea,meaningTextarea:dictationMeaningTextarea,
+      meaningSubmit:meaningSubmit,meaningClear:meaningClear,translationButton:translationButton,
+      meaningResult:meaningResult,translationBox:translationBox,
+      englishSubmit:englishSubmit,englishClear:englishClear,englishResult:englishResult,
+      result:englishResult,save:dictationSave,close:dictationClose,
+      lastComparison:null,lastMeaningResult:null,savedSnapshotId:null
+    };
     dictationToggle.addEventListener('click',function(){toggleDictation(turnIndex);});
     dictationClose.addEventListener('click',function(){toggleDictation(turnIndex,false);});
     dictationListen.addEventListener('click',function(){listenToDictationTurn(turnIndex);});
-    dictationSubmit.addEventListener('click',function(){renderDictationResult(turnIndex);});
-    function invalidateDictationResult(){
-      dictationResult.hidden=true;
-      dictationCards[turnIndex].lastComparison=null;
-      dictationCards[turnIndex].lastMeaningResult=null;
+    meaningSubmit.addEventListener('click',function(){renderMeaningResult(turnIndex);});
+    englishSubmit.addEventListener('click',function(){renderEnglishResult(turnIndex);});
+    function updateSaveState(){
       dictationCards[turnIndex].savedSnapshotId=null;
-      dictationSave.disabled=true;
-      dictationSave.textContent='حفظ نتيجتك كما هي';
+      dictationSave.disabled=!dictationCards[turnIndex].lastComparison&&!dictationCards[turnIndex].lastMeaningResult;
+      dictationSave.textContent='حفظ المرحلة';
     }
-    dictationSave.addEventListener('click',function(){saveDictationSnapshot(turnIndex);});
-    dictationClear.addEventListener('click',function(){
-      dictationMeaningTextarea.value='';
-      dictationTextarea.value='';
-      dictationResult.hidden=true;
-      dictationCards[turnIndex].lastComparison=null;
+    function invalidateMeaningResult(){
+      dictationCards[turnIndex].meaningResult.hidden=true;
       dictationCards[turnIndex].lastMeaningResult=null;
-      dictationCards[turnIndex].savedSnapshotId=null;
-      dictationSave.disabled=true;
-      dictationSave.textContent='حفظ نتيجتك كما هي';
-      dictationSeek.value='0';
-      dictationProgressLabel.textContent='اسحب المؤشر للانتقال داخل الفقرة.';
+      translationBox.hidden=true;
+      translationButton.textContent='اعرض الترجمة الصحيحة';
+      updateSaveState();
+    }
+    function invalidateEnglishResult(){
+      englishResult.hidden=true;
+      dictationCards[turnIndex].lastComparison=null;
+      updateSaveState();
+    }
+    meaningClear.addEventListener('click',function(){
+      dictationMeaningTextarea.value='';
+      invalidateMeaningResult();
     });
-    dictationTextarea.addEventListener('input',invalidateDictationResult);
-    dictationMeaningTextarea.addEventListener('input',invalidateDictationResult);
-    dictationSeek.addEventListener('pointerdown',function(){scrubbingTurnIndex=turnIndex;});
-    dictationSeek.addEventListener('pointerup',function(){scrubbingTurnIndex=null;});
-    dictationSeek.addEventListener('pointercancel',function(){scrubbingTurnIndex=null;});
-    dictationSeek.addEventListener('input',function(){
-      if(!hasAudio)return;
-      const ratio=Math.max(0,Math.min(1,Number(dictationSeek.value)/1000));
-      const target=getTurnStart(turnIndex)+getTurnDuration(turnIndex)*ratio;
-      expectedInternalSeek=null;
-      audio.currentTime=target;
-      lastScrubbedTurnIndex=turnIndex;
-      lastScrubbedTime=target;
-      dictationProgressLabel.textContent='موضع الاستماع: '+Math.round(ratio*100)+'% · يمكنك متابعة السماع من هنا.';
-      markAt(target);
+    englishClear.addEventListener('click',function(){
+      dictationTextarea.value='';
+      invalidateEnglishResult();
     });
+    translationButton.addEventListener('click',function(){
+      translationBox.hidden=!translationBox.hidden;
+      translationButton.textContent=translationBox.hidden?'اعرض الترجمة الصحيحة':'إخفاء الترجمة';
+    });
+    dictationSave.addEventListener('click',function(){saveDictationSnapshot(turnIndex);});
+    dictationTextarea.addEventListener('input',invalidateEnglishResult);
+    dictationMeaningTextarea.addEventListener('input',invalidateMeaningResult);
 
     const replay = document.createElement('button');
     replay.className = 'replay';
