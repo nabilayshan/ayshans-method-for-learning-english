@@ -1413,7 +1413,7 @@ async function start(){
     const track=document.createElement('div');track.className='dictation-meaning-track';
     const fill=document.createElement('div');fill.className='dictation-meaning-fill';fill.style.width=result.score+'%';track.appendChild(fill);root.appendChild(track);
     appendMeaningEvidence(root,'أفكار التقطتها بالكامل',result.details.filter(x=>x.coverage>=85),'is-matched');
-    appendMeaningEvidence(root,'أفكار التقطتها جزئياً',result.details.filter(x=>x.coverage>=35&&x.coverage<85),'is-partial');
+    appendMeaningEvidence(root,'أفكار التقطتها جزئياً',result.details.filter(x=>x.status==='partial'||(x.coverage>=35&&x.coverage<85)),'is-partial');
     appendMeaningItems(root,'أفكار لم تظهر بوضوح',result.missing,'is-missing','لا توجد أفكار أساسية مفقودة في معيار هذه الفقرة.');
     const note=document.createElement('p');note.className='dictation-meaning-note';
     note.textContent=result.method==='ai_semantic'
