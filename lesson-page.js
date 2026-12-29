@@ -1120,18 +1120,20 @@ async function start(){
     return out;
   }
 
+  function meaningIsNegation(tokens,index){
+    const token=tokens[index],word=token?token.text:'';
+    if(!['لا','ليس','ليست','لم','لن','ما','غير','دون','بدون','وليس','وليست','ولم','ولن'].includes(word))return false;
+    const next=tokens[index+1]?tokens[index+1].text:'';
+    if((word==='لا'||word==='ما')&&['يزال','تزال','زال','زالت','زلت','زلنا','زلتم','زلن','يزالون','تزالان'].includes(next))return false;
+    return true;
+  }
   function meaningHasNegation(studentTokens,first,last,targetTokens){
-    const negations=new Set(['لا','ليس','ليست','لم','لن','ما','غير','دون','بدون','وليس','وليست','ولم','ولن']);
-    const targetNegated=targetTokens.some(function(token){return negations.has(token.text)||negations.has(token.stem);});
-    if(targetNegated)return false;
-    const start=Math.max(0,first-3);
-    for(let i=start;i<=last;i++){
-      const word=studentTokens[i].text;
-      if(!negations.has(word))continue;
-      const next=studentTokens[i+1]?studentTokens[i+1].text:'';
-      if((word==='لا'||word==='ما')&&['يزال','تزال','زال','زالت','يزالون','تزالان'].includes(next))continue;
-      return true;
+    for(let i=0;i<targetTokens.length;i++){
+      if(meaningIsNegation(targetTokens,i))return false;
     }
+    if(first<0||last<first)return false;
+    const start=Math.max(0,first-3);
+    for(let i=start;i<=last;i++)if(meaningIsNegation(studentTokens,i))return true;
     return false;
   }
 
@@ -1201,7 +1203,7 @@ async function start(){
         ratio=1;basis='full';evidence=bestFull.evidence;
       }else{
         const fullPartial=bestFull.coverage*0.65;
-        const partialMatch=bestPartial.coverage*0.4;
+        const partialMatch=bestPartial.coverage*0.3;
         if(fullPartial>=partialMatch&&fullPartial>0){
           ratio=fullPartial;basis='partial';evidence=bestFull.evidence;
         }else if(partialMatch>0){
@@ -1301,7 +1303,7 @@ async function start(){
     appendMeaningEvidence(root,'أفكار التقطتها جزئياً',result.details.filter(x=>x.coverage>=35&&x.coverage<85),'is-partial');
     appendMeaningItems(root,'أفكار لم تظهر بوضوح',result.missing,'is-missing','لا توجد أفكار أساسية مفقودة في معيار هذه الفقرة.');
     const note=document.createElement('p');note.className='dictation-meaning-note';
-    note.textContent='درجة آلية مبنية على معايير الفقرة وصيغها البديلة؛ لا تعتمد على تطابق الكلمات ولا تمثل حكماً بشرياً معصوماً.';
+    note.textContent='الدرجة تميّز بين الصياغات الكاملة والأدلة الجزئية، وتفحص النفي والسياق. تبقى النتيجة آلية قابلة للمراجعة وليست حكماً معصوماً.';
     root.appendChild(note);
     updateDictationAttempt(index);
     setStatus('ظهرت نتيجة فهم المعنى بالعربية. يمكنك مراجعة الترجمة الصحيحة بشكل مستقل.');
