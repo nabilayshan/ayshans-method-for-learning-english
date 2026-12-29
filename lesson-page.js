@@ -996,9 +996,7 @@ async function start(){
 
   function normalizeMeaningText(value){
     let text=String(value||'');
-    if(typeof text.normalize==='function'){
-      try{text=text.normalize('NFKC');}catch(_){}
-    }
+    if(typeof text.normalize==='function'){try{text=text.normalize('NFKC');}catch(_){}}
     return text
       .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
       .replace(/[أإآٱ]/g,'ا')
@@ -1014,74 +1012,105 @@ async function start(){
   }
 
   function normalizeMeaningToken(token){
-    let value=String(token||'');
-    if(value.indexOf('بال')===0&&value.length>4)value=value.slice(2);
-    else if(value.indexOf('لل')===0&&value.length>4)value=value.slice(2);
-    if(value.indexOf('ال')===0&&value.length>3)value=value.slice(2);
+    let value=normalizeMeaningText(token);
+    const prefixes=['وال','بال','كال','فال','لل','ال','و','ف','ب','ك','ل'];
+    for(const prefix of prefixes){
+      if(value.indexOf(prefix)===0&&value.length-prefix.length>=3){value=value.slice(prefix.length);break;}
+    }
+    const suffixes=['كما','هما','هم','هن','كم','كن','نا','ها','ه','ية','ات','ون','ين','ان','ة','ي'];
+    for(const suffix of suffixes){
+      if(value.length-suffix.length>=3&&value.endsWith(suffix)){value=value.slice(0,-suffix.length);break;}
+    }
     return value;
   }
 
-  function meaningPhraseCovered(studentText, variants){
-    const studentTokens=normalizeMeaningText(studentText).split(' ').filter(Boolean);
-    for(const variant of variants){
-      const variantTokens=normalizeMeaningText(variant).split(' ').filter(Boolean).map(normalizeMeaningToken);
-      if(!variantTokens.length||variantTokens.length>studentTokens.length)continue;
-      for(let start=0;start<studentTokens.length;start++){
-        if(normalizeMeaningToken(studentTokens[start])!==variantTokens[0])continue;
-        let cursor=start+1,matched=true;
-        for(let offset=1;offset<variantTokens.length;offset++){
-          let found=-1;
-          const limit=Math.min(studentTokens.length-1,cursor+2);
-          for(let index=cursor;index<=limit;index++){
-            if(normalizeMeaningToken(studentTokens[index])===variantTokens[offset]){
-              found=index;
-              break;
-            }
-          }
-          if(found<0){matched=false;break;}
-          cursor=found+1;
+  function meaningWordDistance(a,b){
+    if(a===b)return 0;
+    if(!a||!b)return 99;
+    const rows=a.length+1,cols=b.length+1,dp=Array.from({length:rows},function(){return new Array(cols).fill(0);});
+    for(let i=0;i<rows;i++)dp[i][0]=i;
+    for(let j=0;j<cols;j++)dp[0][j]=j;
+    for(let i=1;i<rows;i++)for(let j=1;j<cols;j++){
+      const cost=a[i-1]===b[j-1]?0:1;
+      dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+cost);
+    }
+    return dp[a.length][b.length];
+  }
+
+  function meaningTokens(value){
+    const normalized=normalizeMeaningText(value);
+    const rx=/[\u0600-\u06FFa-zA-Z0-9]+/g;
+    const out=[];let match;
+    while((match=rx.exec(normalized))!==null)out.push({text:match[0],stem:normalizeMeaningToken(match[0]),start:match.index,end:match.index+match[0].length});
+    return out;
+  }
+
+  function evaluateMeaningVariant(studentTokens,variant){
+    const target=meaningTokens(variant);
+    if(!target.length||!studentTokens.length)return {coverage:0,evidence:''};
+    let best={coverage:0,evidence:'',start:-1,end:-1,matched:0};
+    for(let start=0;start<studentTokens.length;start++){
+      let cursor=start,matched=0,first=-1,last=-1;
+      for(let t=0;t<target.length;t++){
+        let found=-1,limit=Math.min(studentTokens.length-1,cursor+4);
+        for(let k=cursor;k<=limit;k++){
+          const left=studentTokens[k].stem,right=target[t].stem;
+          const distance=meaningWordDistance(left,right);
+          if(left===right||(Math.min(left.length,right.length)>=5&&distance===1)){found=k;break;}
         }
-        if(!matched)continue;
-        const preceding=studentTokens.slice(Math.max(0,start-4),start);
-        const negationIndex=Math.max(preceding.lastIndexOf('لا'),preceding.lastIndexOf('ولا'));
-        const hasDirectNegation=preceding.some(token=>['ليس','ليست','لم','لن','بدون','دون','وليس','وليست','ولم','ولن'].includes(token));
-        const hasNegatedLa=negationIndex>=0&&preceding[negationIndex+1]!=='يزال'&&preceding[negationIndex+1]!=='زال';
-        if(hasDirectNegation||hasNegatedLa)continue;
-        return true;
+        if(found>=0){if(first<0)first=found;last=found;matched++;cursor=found+1;}
+      }
+      let coverage=matched/target.length;
+      if(target.length===1&&matched===1)coverage=0.45;
+      else if(matched===1&&target.length>1)coverage=Math.min(coverage,0.35);
+      const preceding=first>=0?studentTokens.slice(Math.max(0,first-4),first).map(x=>x.text):[];
+      const variantHasNegation=target.some(x=>['لا','ليس','ليست','لم','لن','بدون','دون'].includes(x.stem));
+      const negated= !variantHasNegation && preceding.some(x=>['لا','ليس','ليست','لم','لن','بدون','دون','وليس','وليست','ولم','ولن'].includes(x));
+      if(negated)coverage=0;
+      if(coverage>best.coverage){
+        best.coverage=coverage;
+        best.start=first;
+        best.end=last;
+        best.matched=matched;
+        best.evidence=first>=0&&last>=first?studentTokens.slice(first,last+1).map(x=>x.text).join(' '):'';
       }
     }
-    return false;
+    return best;
   }
 
   function evaluateArabicMeaning(answer,turn){
     const source=Array.isArray(turn.meaningRubric)?turn.meaningRubric:[];
-    const normalized=normalizeMeaningText(answer);
+    const student=meaningTokens(answer);
     const totalWeight=source.reduce(function(sum,item){return sum+Math.max(0,Number(item.weight)||0);},0);
-    if(!normalized||!source.length||!totalWeight){
-      return {score:null,matched:[],missing:source.map(item=>String(item.label||'')).filter(Boolean),hasAnswer:!!normalized};
+    if(!student.length||!source.length||!totalWeight){
+      return {score:null,matched:[],partial:[],missing:source.map(item=>String(item.label||'')).filter(Boolean),details:[],hasAnswer:!!student.length};
     }
     let earned=0;
-    const matched=[],missing=[];
-    source.forEach(function(item){
+    const matched=[],partial=[],missing=[],details=[];
+    source.forEach(function(item,index){
       const variants=Array.isArray(item.variants)?item.variants:[];
-      if(meaningPhraseCovered(normalized,variants)){
-        earned+=Math.max(0,Number(item.weight)||0);
-        if(item.label)matched.push(String(item.label));
-      }else if(item.label){
-        missing.push(String(item.label));
-      }
+      let best={coverage:0,evidence:''};
+      variants.forEach(function(variant){
+        const candidate=evaluateMeaningVariant(student,variant);
+        if(candidate.coverage>best.coverage)best=candidate;
+      });
+      const weight=Math.max(0,Number(item.weight)||0);
+      const points=weight*best.coverage;
+      earned+=points;
+      const detail={label:String(item.label||('الفكرة '+(index+1))),weight:weight,coverage:Math.round(best.coverage*100),earned:Math.round(points*10)/10,evidence:best.evidence};
+      details.push(detail);
+      if(best.coverage>=0.85)matched.push(detail.label);
+      else if(best.coverage>=0.35)partial.push(detail.label);
+      else missing.push(detail.label);
     });
     return {
       score:Math.max(0,Math.min(100,Math.round(earned/totalWeight*100))),
-      matched:matched,
-      missing:missing,
-      hasAnswer:true,
-      earnedWeight:earned,
-      totalWeight:totalWeight
+      matched:matched,partial:partial,missing:missing,details:details,hasAnswer:true,
+      earnedWeight:earned,totalWeight:totalWeight
     };
   }
 
-  function appendMeaningItems(parent,title,items,className,emptyText){
+    function appendMeaningItems(parent,title,items,className,emptyText){
     const group=document.createElement('div');
     group.className='dictation-meaning-list '+className;
     const heading=document.createElement('h5');
