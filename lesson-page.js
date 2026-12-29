@@ -742,6 +742,7 @@ async function start(){
   readerSeek.disabled=!hasAudio;
   readerDock.append(readerDockButtons,readerSeek);
   document.body.appendChild(readerDock);
+  document.body.classList.add('has-reader-dock');
   function formatReaderTime(seconds){
     if(!Number.isFinite(seconds)||seconds<0)return '0:00';
     const minutes=Math.floor(seconds/60),remainder=Math.floor(seconds%60);
