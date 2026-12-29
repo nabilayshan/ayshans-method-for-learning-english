@@ -1107,7 +1107,7 @@ async function start(){
 
   function meaningTokens(value){
     const text=String(value||'');
-    const sentences=text.split(/[\n.!?؟]+/);
+    const sentences=text.split(/[\n.!?؟,،;؛]+|\b(?:لكن|ولكن|بل)\b/);
     const out=[];
     sentences.forEach(function(sentence,sentenceIndex){
       const normalized=normalizeMeaningText(sentence);
@@ -1122,7 +1122,7 @@ async function start(){
 
   function meaningIsNegation(tokens,index){
     const token=tokens[index],word=token?token.text:'';
-    if(!['لا','ليس','ليست','لم','لن','ما','غير','دون','بدون','وليس','وليست','ولم','ولن'].includes(word))return false;
+    if(!['لا','ليس','ليست','لم','لن','ما','غير','دون','بدون','ولا','وليس','وليست','ولم','ولن','ماعاد','لميعد'].includes(word))return false;
     const next=tokens[index+1]?tokens[index+1].text:'';
     if((word==='لا'||word==='ما')&&['يزال','تزال','زال','زالت','زلت','زلنا','زلتم','زلن','يزالون','تزالان'].includes(next))return false;
     return true;
@@ -1132,7 +1132,7 @@ async function start(){
       if(meaningIsNegation(targetTokens,i))return false;
     }
     if(first<0||last<first)return false;
-    const start=Math.max(0,first-3);
+    const start=Math.max(0,first-8);
     for(let i=start;i<=last;i++)if(meaningIsNegation(studentTokens,i))return true;
     return false;
   }
