@@ -372,6 +372,20 @@
         detectSessionInUrl: true
       }
     });
+    window.AyshanAuth = {
+      async getAccessToken() {
+        if (!supabaseClient) return null;
+        const result = await supabaseClient.auth.getSession();
+        if (result.error) throw result.error;
+        return result.data && result.data.session ? result.data.session.access_token : null;
+      },
+      async getUser() {
+        if (!supabaseClient) return null;
+        const result = await supabaseClient.auth.getUser();
+        if (result.error) throw result.error;
+        return result.data ? result.data.user : null;
+      }
+    };
     installStorageHooks();
 
     supabaseClient.auth.onAuthStateChange(function (_event, session) {
