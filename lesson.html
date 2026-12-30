@@ -240,7 +240,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
   </section>
 </main>
 <div id="floating-audio-dock" class="floating-audio-dock" hidden aria-label="التحكم في الاستماع">
-  <button type="button" id="floating-repeat" class="floating-repeat" aria-pressed="false">⟳ تكرار مستمر</button>
+  <button type="button" id="floating-play-toggle" class="floating-icon-button floating-play-toggle" aria-label="تشغيل الصوت" title="تشغيل الصوت" aria-pressed="false">▶</button>
+  <button type="button" id="floating-repeat" class="floating-icon-button floating-repeat" aria-label="تفعيل التكرار المستمر" title="تفعيل التكرار المستمر" aria-pressed="false">⟳</button>
   <div class="floating-audio-track">
     <label for="floating-audio-seek" id="floating-audio-time">00:00 / 00:00</label>
     <input id="floating-audio-seek" type="range" min="0" max="1000" step="1" value="0" dir="ltr" disabled aria-label="التقدم داخل الفقرة الحالية فقط">

@@ -172,7 +172,9 @@ async function start(){
       const active=repeatTurnIndex!==null;
       floatingRepeat.classList.toggle('is-active',active);
       floatingRepeat.setAttribute('aria-pressed',String(active));
-      floatingRepeat.textContent=active?'⏹ إيقاف التكرار · '+(repeatTurnIndex+1):'⟳ تكرار مستمر';
+      floatingRepeat.textContent='⟳';
+      floatingRepeat.title=active?'إيقاف التكرار المستمر للفقرة '+(repeatTurnIndex+1):'تفعيل التكرار المستمر للفقرة الحالية';
+      floatingRepeat.setAttribute('aria-label',floatingRepeat.title);
     }
     if (repeatTurnIndex !== null) {
       setStatus('التكرار المستمر مفعّل للفقرة ' + (repeatTurnIndex + 1) + '. اضغط زر إيقاف التكرار عند الانتهاء.');
@@ -730,7 +732,51 @@ async function start(){
   const floatingDock=$('floating-audio-dock');
   const floatingSeek=$('floating-audio-seek');
   const floatingRepeat=$('floating-repeat');
+  const floatingPlayToggle=$('floating-play-toggle');
+  function syncFloatingPlayback(){
+    if(!floatingPlayToggle)return;
+    const active=!!(hasAudio&&!audio.paused&&!audio.ended);
+    floatingPlayToggle.classList.toggle('is-active',active);
+    floatingPlayToggle.setAttribute('aria-pressed',String(active));
+    floatingPlayToggle.textContent=active?'Ⅱ':'▶';
+    floatingPlayToggle.title=active?'إيقاف مؤقت للصوت':'استئناف تشغيل الصوت';
+    floatingPlayToggle.setAttribute('aria-label',floatingPlayToggle.title);
+  }
+  function updateFloatingKeyboardInset(){
+    if(!floatingDock)return;
+    const viewport=window.visualViewport;
+    let inset=0;
+    if(viewport){
+      const covered=Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop);
+      const active=document.activeElement;
+      const editing=active&&((active.tagName==='TEXTAREA')||
+        (active.tagName==='INPUT'&&!['range','button','checkbox','radio'].includes(active.type))||active.isContentEditable);
+      if(editing&&covered>100)inset=covered;
+    }
+    document.documentElement.style.setProperty('--floating-keyboard-inset',Math.round(inset)+'px');
+  }
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',updateFloatingKeyboardInset);
+    window.visualViewport.addEventListener('scroll',updateFloatingKeyboardInset);
+  }
+  document.addEventListener('focusin',function(){setTimeout(updateFloatingKeyboardInset,80);});
+  document.addEventListener('focusout',function(){setTimeout(updateFloatingKeyboardInset,180);});
+  window.addEventListener('resize',updateFloatingKeyboardInset);
+  updateFloatingKeyboardInset();
   if(floatingDock){floatingDock.hidden=!hasAudio;document.body.classList.toggle('has-floating-audio-dock',hasAudio);}
+  if(floatingPlayToggle){
+    floatingPlayToggle.hidden=!hasAudio;
+    floatingPlayToggle.addEventListener('click',function(){
+      if(!hasAudio)return;
+      if(!audio.paused){audio.pause();}
+      else{if(audio.ended)audio.currentTime=0;playAudio();}
+      syncFloatingPlayback();
+    });
+  }
+  audio.addEventListener('play',syncFloatingPlayback);
+  audio.addEventListener('pause',syncFloatingPlayback);
+  audio.addEventListener('ended',syncFloatingPlayback);
+  syncFloatingPlayback();
   if(floatingSeek){
     floatingSeek.disabled=!hasAudio;
     floatingSeek.addEventListener('pointerdown',function(){
@@ -758,6 +804,7 @@ async function start(){
     });
   }
   if(floatingRepeat){
+    floatingRepeat.setAttribute('aria-label','تفعيل التكرار المستمر');
     floatingRepeat.addEventListener('click',function(){
       if(!hasAudio)return;
       const activeTurn=dictationTurnIndex!==null?dictationTurnIndex:turnAt(Number(audio.currentTime)||0);
